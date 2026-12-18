@@ -411,22 +411,32 @@ button.link{background:none;border:0;color:#2563eb;text-decoration:underline;fon
 .chatlist .cbtns{margin-left:auto;display:flex;gap:4px}.btn.sm{min-height:36px;padding:4px 10px;font-size:13px}
 .chatrow{display:flex;gap:6px}.chatrow input{flex:1;min-width:0;padding:10px 12px;border:3px solid var(--line);border-radius:12px;font-size:17px;font-weight:700}.cnote{color:#b45309;font-weight:800}
 #chat-hist tr.blk td{background:#fee2e2}
+.btn.tiny{padding:2px 10px;font-size:12px;min-height:0;margin-left:6px}
+
+/* M47: two rows of dock icons (Quests, Shop, Pet, Dress up, Games, Ranks, Chat, Home, Menu, Full screen), and the name card opens the badge book */
+.hud-right .hbtns{display:grid;grid-template-columns:repeat(5,auto);grid-auto-flow:row;justify-content:end}
+.me{pointer-events:auto;cursor:pointer}
+.hb[hidden]{display:none}
+/* short landscape phones: icons only in the two rows, so the dock stays clear of the middle of the play area */
+@media (orientation:landscape) and (max-height:520px){.hud-right .hbtns{gap:2px;padding:2px}.hb{min-width:44px;width:44px;height:44px;padding:2px}.hb .lb{display:none}.hb .ico svg{width:24px;height:24px}}
+/* phones held upright: one column down the right edge, as before */
+@media (orientation:portrait) and (max-width:600px){.hud-right .hbtns{grid-template-columns:auto}}
 </style>
 </head>
 <body>
 <div id="loading">Loading BrainBlox…</div>
 <canvas id="world" aria-label="BrainBlox 3D world"></canvas>
 <div id="hud" hidden>
-  <div class="hud-left"><div class="me"><div class="me-top"><b id="hud-name"></b><small id="hud-level"></small></div><div class="xp"><i id="hud-xpbar"></i></div><small id="hud-xp"></small><div class="goal"><small><span id="hud-goal-lb">Today</span> <b id="hud-goal"></b></small><div class="xp"><i id="hud-goalbar"></i></div></div></div>
+  <div class="hud-left"><div class="me" id="hud-me" role="button" tabindex="0"><div class="me-top"><b id="hud-name"></b><small id="hud-level"></small></div><div class="xp"><i id="hud-xpbar"></i></div><small id="hud-xp"></small><div class="goal"><small><span id="hud-goal-lb">Today</span> <b id="hud-goal"></b></small><div class="xp"><i id="hud-goalbar"></i></div></div></div>
     <div class="stats"><span title="BrainCoins">◉ <b id="hud-coins">0</b></span><span title="BrainStars">★ <b id="hud-stars">0</b></span><span title="Brain Gems">◇ <b id="hud-gems">0</b></span></div></div>
   <nav class="hud-right" aria-label="Game menu">
-    <div class="hbtns"><button class="hb" id="h-quests"></button><button class="hb" id="h-shop"></button><button class="hb" id="h-pet"></button><button class="hb" id="h-badges"></button><button class="hb" id="h-ranks" aria-keyshortcuts="Tab"></button><button class="hb" id="h-chat" hidden></button><button class="hb" id="h-home"></button><button class="hb" id="h-menu"></button><button class="hb fs" id="h-fs"></button></div>
+    <div class="hbtns"><button class="hb" id="h-quests"></button><button class="hb" id="h-shop"></button><button class="hb" id="h-pet"></button><button class="hb" id="h-dress"></button><button class="hb" id="h-games"></button><button class="hb" id="h-ranks" aria-keyshortcuts="Tab"></button><button class="hb" id="h-chat" hidden></button><button class="hb" id="h-home"></button><button class="hb" id="h-menu"></button><button class="hb fs" id="h-fs"></button></div>
   </nav>
   <button class="qbar" id="qbar" type="button"></button>
 </div>
 <div id="touch" hidden>
   <div id="joy" aria-label="Move"><i></i></div>
-  <p class="keys">Move: W A S D or arrows · Run: Shift · Jump: Space · Talk: E · Turn camera: drag or Q</p>
+  <p class="keys">Move (runs): W A S D or arrows · Jump: Space · Talk: E · Turn camera: drag or Q</p>
   <div class="acts"><button id="b-talk" class="act talk">Talk</button><button id="b-wave" class="act" data-t="wave"></button><button id="b-jump" class="act jump" data-t="jump"></button></div>
 </div>
 <div id="rotate" role="dialog" aria-modal="true" aria-labelledby="rot-title"><div class="rot-card"><div class="rot-phone" aria-hidden="true"><span class="rot-blox"></span></div><h2 id="rot-title"></h2><p id="rot-text"></p><button class="btn primary big" id="rot-ok"></button></div></div>
@@ -447,7 +457,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 // ---- core.js ----
 /* BrainBlox core: namespace, helpers, events, storage. */
 const BB = (window.BB = window.BB || {});
-BB.VERSION = '0.26.1';
+BB.VERSION = '0.27.0';
 BB.PRIVACY_URL = 'https://brainblox.github.io/privacy.html';
 BB.$ = (s, r = document) => r.querySelector(s);
 // M36: true while the key goes to a text box (name, parents' password, chat), so game keys leave it alone
@@ -993,37 +1003,37 @@ BB.T = {
     tagline: 'Play. Learn. Level Up.', vision: 'Build your brain. Unlock your world.', play: 'Play', parents: 'Parents',
     whoPlaying: "Who's playing?", newPlayer: 'New player', createTitle: 'Create your explorer', nickname: 'Nickname',
     nickHint: 'Pick a fun nickname. Please do not use your real name.', skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', shirt: 'Shirt', pants: 'Trousers', shoes: 'Shoes', face: 'Face',
-    start: "Let's go!", back: 'Back', talk: 'Talk', jump: 'Jump', wave: 'Wave', shop: 'Shop', pet: 'Pet', badges: 'Badges', ranks: 'Ranks', chat: 'Chat', quests: 'Quests', menu: 'Menu',
+    start: "Let's go!", back: 'Back', talk: 'Talk', jump: 'Jump', wave: 'Wave', shop: 'Shop', pet: 'Pet', badges: 'Badges', dressShort: 'Dress up', gamesShort: 'Games', badgeBook: 'Badge book', ranks: 'Ranks', chat: 'Chat', quests: 'Quests', menu: 'Menu',
     startMission: 'Start mission', notNow: 'Not now', check: 'Check', hint: 'Hint from Blox', next: 'Next', tryAgain: 'Try again',
     correct: ['Brilliant!', 'Great thinking!', 'You got it!', 'Super!', 'Awesome!'], wrongFirst: 'Not quite. Here is a hint:', wrongFinal: 'Good try! The answer is',
     results: 'Mission results', continue: 'Continue', missionDone: 'Mission complete!', missionTry: 'Good effort! Practice makes progress.',
     level: 'Level', coins: 'BrainCoins', stars: 'BrainStars', xp: 'BrainXP', buy: 'Buy', equip: 'Wear', unequip: 'Take off', owned: 'Owned', locked: 'Locked',
     needPet: 'Needs a pet', needBadge: 'Earn the badge', notEnough: 'Not enough coins yet. Keep learning to earn more!',
     petTitle: 'Your pet', noPet: 'Complete your first mission to hatch a pet egg!', rename: 'Rename', petXp: 'Pet training',
-    evolveAt: 'Evolves after 30 correct answers with your pet', evolved: 'Evolved form', saveExit: 'Save and exit', language: 'Language', sound: 'Sound effects', music: 'Music', graphics: 'Graphics', gfxAuto: 'Auto', gfxHigh: 'High', gfxSimple: 'Simple', on: 'On', off: 'Off', gfxDropped: 'Graphics set to Simple so the game stays smooth. You can change it in the Menu.',
+    evolveAt: 'Evolves after 30 correct answers with your pet', evolved: 'Evolved form', saveExit: 'Save and exit', language: 'Language', sound: 'Sound effects', music: 'Music', graphics: 'Graphics', gfxAuto: 'Auto', gfxHigh: 'High', gfxSimple: 'Simple', gfxUltra: 'Ultra', gfxUltraNote: 'Ultra: the most realistic look, made for laptops and strong computers. If the game slows down, pick High or Auto.', on: 'On', off: 'Off', gfxDropped: 'Graphics set to Simple so the game stays smooth. You can change it in the Menu.',
     breakTitle: 'Stretch break!', breakText: 'You have been learning for a while. Stand up, stretch and drink some water.', breakOk: "I'm back!",
     limitTitle: 'Great work today!', limitText: 'You have reached today\'s play time. Your progress is saved. See you tomorrow!', limitParent: 'Parent: add 15 minutes',
     planTitle: "Blox's plan for you", gemsFound: 'Brain Gems', bridgeLocked: 'Complete 3 missions to open the bridge!',
     welcomeBack: 'Welcome back', continueWith: 'Blox suggests:', close: 'Close', questions: 'questions', of: 'of', newGem: 'Brain Gem found! +3 coins',
-    nearBy: 'Talk to', paused: 'Paused', home: 'Home', village: 'Village', decorate: 'Decorate', story: 'Story Isle', keysHelp: 'Move: W A S D or arrows · Run: Shift · Jump: Space · Talk: E · Turn camera: drag or Q',
+    nearBy: 'Talk to', paused: 'Paused', home: 'Home', village: 'Village', decorate: 'Decorate', story: 'Story Isle', keysHelp: 'Move (runs): W A S D or arrows · Jump: Space · Talk: E · Turn camera: drag or Q',
   },
   ms: {
     tagline: 'Main. Belajar. Naik Tahap.', vision: 'Bina mindamu. Buka duniamu.', play: 'Main', parents: 'Ibu bapa',
     whoPlaying: 'Siapa yang bermain?', newPlayer: 'Pemain baru', createTitle: 'Cipta pengembara anda', nickname: 'Nama samaran',
     nickHint: 'Pilih nama samaran yang seronok. Jangan guna nama sebenar.', skin: 'Kulit', hair: 'Rambut', hairColor: 'Warna rambut', shirt: 'Baju', pants: 'Seluar', shoes: 'Kasut', face: 'Wajah',
-    start: 'Jom!', back: 'Kembali', talk: 'Cakap', jump: 'Lompat', wave: 'Lambai', shop: 'Kedai', pet: 'Haiwan', badges: 'Lencana', ranks: 'Kedudukan', chat: 'Sembang', quests: 'Misi', menu: 'Menu',
+    start: 'Jom!', back: 'Kembali', talk: 'Cakap', jump: 'Lompat', wave: 'Lambai', shop: 'Kedai', pet: 'Haiwan', badges: 'Lencana', dressShort: 'Pakaian', gamesShort: 'Permainan', badgeBook: 'Buku lencana', ranks: 'Kedudukan', chat: 'Sembang', quests: 'Misi', menu: 'Menu',
     startMission: 'Mula misi', notNow: 'Nanti dulu', check: 'Semak', hint: 'Petunjuk Blox', next: 'Seterusnya', tryAgain: 'Cuba lagi',
     correct: ['Hebat!', 'Pandai!', 'Betul!', 'Syabas!', 'Bagus!'], wrongFirst: 'Belum tepat. Ini petunjuk:', wrongFinal: 'Cubaan yang baik! Jawapannya ialah',
     results: 'Keputusan misi', continue: 'Teruskan', missionDone: 'Misi selesai!', missionTry: 'Usaha yang baik! Terus berlatih.',
     level: 'Tahap', coins: 'BrainCoins', stars: 'BrainStars', xp: 'BrainXP', buy: 'Beli', equip: 'Pakai', unequip: 'Tanggal', owned: 'Dimiliki', locked: 'Berkunci',
     needPet: 'Perlu haiwan', needBadge: 'Dapatkan lencana', notEnough: 'Syiling belum cukup. Teruskan belajar!',
     petTitle: 'Haiwan anda', noPet: 'Siapkan misi pertama untuk menetaskan telur haiwan!', rename: 'Tukar nama', petXp: 'Latihan haiwan',
-    evolveAt: 'Berevolusi selepas 30 jawapan betul', evolved: 'Bentuk evolusi', saveExit: 'Simpan dan keluar', language: 'Bahasa', sound: 'Kesan bunyi', music: 'Muzik', graphics: 'Grafik', gfxAuto: 'Auto', gfxHigh: 'Tinggi', gfxSimple: 'Ringkas', on: 'Hidup', off: 'Tutup', gfxDropped: 'Grafik ditukar ke Ringkas supaya permainan lancar. Anda boleh ubahnya di Menu.',
+    evolveAt: 'Berevolusi selepas 30 jawapan betul', evolved: 'Bentuk evolusi', saveExit: 'Simpan dan keluar', language: 'Bahasa', sound: 'Kesan bunyi', music: 'Muzik', graphics: 'Grafik', gfxAuto: 'Auto', gfxHigh: 'Tinggi', gfxSimple: 'Ringkas', gfxUltra: 'Ultra', gfxUltraNote: 'Ultra: rupa paling realistik, untuk komputer riba dan komputer yang laju. Jika permainan menjadi perlahan, pilih Tinggi atau Auto.', on: 'Hidup', off: 'Tutup', gfxDropped: 'Grafik ditukar ke Ringkas supaya permainan lancar. Anda boleh ubahnya di Menu.',
     breakTitle: 'Rehat sekejap!', breakText: 'Anda sudah lama belajar. Bangun, regangkan badan dan minum air.', breakOk: 'Saya sudah sedia!',
     limitTitle: 'Syabas hari ini!', limitText: 'Masa bermain hari ini sudah tamat. Kemajuan anda disimpan. Jumpa esok!', limitParent: 'Ibu bapa: tambah 15 minit',
     planTitle: 'Rancangan Blox untuk anda', gemsFound: 'Permata Otak', bridgeLocked: 'Siapkan 3 misi untuk membuka jambatan!',
     welcomeBack: 'Selamat kembali', continueWith: 'Cadangan Blox:', close: 'Tutup', questions: 'soalan', of: 'daripada', newGem: 'Permata ditemui! +3 syiling',
-    nearBy: 'Cakap dengan', paused: 'Berhenti seketika', home: 'Rumah', village: 'Kampung', decorate: 'Hias', story: 'Pulau Cerita', keysHelp: 'Gerak: W A S D atau anak panah · Lari: Shift · Lompat: Space · Cakap: E · Pusing kamera: seret atau Q',
+    nearBy: 'Cakap dengan', paused: 'Berhenti seketika', home: 'Rumah', village: 'Kampung', decorate: 'Hias', story: 'Pulau Cerita', keysHelp: 'Gerak (lari): W A S D atau anak panah · Lompat: Space · Cakap: E · Pusing kamera: seret atau Q',
   },
 };
 // a label that may be { en, ms }: pick the current language
@@ -1068,9 +1078,10 @@ BB.fs = {
     if (!this.touch() || !screen.orientation || !screen.orientation.lock) return Promise.resolve(false);
     return screen.orientation.lock('landscape').then(() => (this.locked = true), () => (this.locked = false));
   },
+  // M48: menus, profiles, sign-in and the parents' area turn freely; only the 3D game holds landscape
+  unlock() { try { if (this.locked || this.installed()) screen.orientation?.unlock?.(); } catch (_) {} this.locked = false; },
   leave() {
-    try { if (this.locked) screen.orientation.unlock(); } catch (_) {}
-    this.locked = false;
+    this.unlock();
     let p = Promise.resolve();
     if (this.active()) { try { p = Promise.resolve(document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); } catch (_) {} }
     return p.catch(() => {}).then(() => this.sync());
@@ -1434,7 +1445,7 @@ BB.newProfile = (nickname, avatar, year = 3) => ({
   xp: 0, coins: 0, stars: 0, badges: [], owned: [], equipped: { hat: null, back: null, pet: null, trail: null, outfit: null, colours: {} }, games: { plays: 0, day: '', paid: 0, best: {} },
   pet: null, petEgg: false, missions: {}, chests: 0, gems: [], bridge: false, best: 0, streak: 0,
   stats: { byYear: {}, questions: {} }, log: [], runs: [], daily: {}, sessions: [],
-  settings: { schoolYear: [0, 1, 2, 3, 4, 5, 6].includes(+year) && year !== null && year !== '' ? +year : 3, dailyTarget: 15, screenLimit: 40, breakEvery: 20, difficulty: 'adaptive', topicsOff: [], rewardText: '', rewardGoal: 50, readAloud: true },
+  settings: { schoolYear: [0, 1, 2, 3, 4, 5, 6].includes(+year) && year !== null && year !== '' ? +year : 3, dailyTarget: 15, screenLimit: 0, breakEvery: 0, difficulty: 'adaptive', topicsOff: [], rewardText: '', rewardGoal: 50, readAloud: true },
   pos: null, lastPlayed: 0, extraMinutes: {},
   decor: [], home: { items: [], wall: 0, floor: 0, visits: 0 },
 });
@@ -2105,7 +2116,7 @@ BB.world = {
     {
       const g = new THREE.Group(); this.bnOnly = [g];
       B(13, 0.8, 9, '#92400e', 0, -1, 0, g); B(11, 1.4, 7, '#78716c', 0, -2.1, 0, g);
-      const water = B(12.4, 0.3, 8.4, '#38bdf8', 0, -0.45, 0, g); water.material = BB.avatar.mat('#38bdf8', { transparent: true, opacity: 0.85 });
+      const water = B(12.4, 0.3, 8.4, '#38bdf8', 0, -0.45, 0, g); water.material = BB.avatar.mat('#38bdf8', { transparent: true, opacity: 0.85 }); water.userData.water = 1;
       const house = (x, z, wall, roof) => {
         for (const [px, pz] of [[-0.9, -0.7], [0.9, -0.7], [-0.9, 0.7], [0.9, 0.7]]) B(0.18, 1.4, 0.18, '#78350f', x + px, 0.1, z + pz, g);
         B(2.2, 1.3, 1.8, wall, x, 1.45, z, g); B(2.6, 0.3, 2.2, roof, x, 2.25, z, g); B(1.8, 0.3, 1.4, roof, x, 2.5, z, g);
@@ -2218,10 +2229,11 @@ BB.world = {
     if (this.egg && this.egg.visible) this.egg.rotation.z = Math.sin(t * 4) * 0.12;
     for (const it of this.interact) if (it.marker) it.marker.position.y = 3.3 + Math.sin(t * 3) * 0.12;
     if (this.player) this.updatePlayer(dt, t);
+    BB.net?.frame(dt, t); // M45: other players in the shared world
     if ((this._mt = (this._mt || 0) + dt) > 0.5) { this._mt = 0; BB.music?.tick(); }
     BB.gfx?.frame(dt, t);
     BB.walk?.ui();
-    this.renderer.render(this.scene, this.camera);
+    if (!(BB.ultra?.on && BB.ultra.render())) this.renderer.render(this.scene, this.camera); // M43: Ultra draws its own frame
   },
   updatePlayer(dt, t) {
     const P = this.player, m = P.model, pos = m.position, inp = this.input, prof = BB.profile();
@@ -2236,7 +2248,7 @@ BB.world = {
         const w = BB.walk.steer(pos, dt);
         if (w) { mvx = w.dx * w.speed * dt; mvz = w.dz * w.speed * dt; P.yaw = Math.atan2(w.dx, w.dz); }
       } else if (len > 0.08) {
-        const speed = (inp.run || (!inp.key && len > 0.92) ? 6.2 : 3.6) * len; // M36: keys walk, Shift runs; the joystick runs when pushed all the way
+        const speed = 6.2 * len; // M44: everyone runs by default on every device (keys and a joystick pushed all the way); a joystick pushed a little goes slower
         const dx = (rx * inp.x + fx * -inp.z), dz = (rz * inp.x + fz * -inp.z), n = Math.hypot(dx, dz) || 1;
         mvx = (dx / n) * speed * dt; mvz = (dz / n) * speed * dt;
         P.yaw = Math.atan2(dx, dz);
@@ -2936,15 +2948,20 @@ BB.gfx = {
   // ---------- sky ----------
   buildSky(W) {
     const s = this.SKIES.village;
-    this.skyU = { top: { value: this.rgb(s.top) }, hor: { value: this.rgb(s.hor) }, bot: { value: this.rgb(s.bot) }, sunCol: { value: this.rgb(s.sun) }, sunDir: { value: new THREE.Vector3(20, 40, 15).normalize() } };
+    this.skyU = { top: { value: this.rgb(s.top) }, hor: { value: this.rgb(s.hor) }, bot: { value: this.rgb(s.bot) }, sunCol: { value: this.rgb(s.sun) }, sunDir: { value: new THREE.Vector3(20, 40, 15).normalize() }, lin: { value: 0 } };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.skyU, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
       vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * p; }',
-      fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sunCol; uniform vec3 sunDir; varying vec3 vDir;
+      fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 bot; uniform vec3 sunCol; uniform vec3 sunDir; uniform float lin; varying vec3 vDir;
         void main(){ vec3 d = normalize(vDir); float h = d.y;
           vec3 c = h > 0.0 ? mix(hor, top, pow(clamp(h,0.0,1.0), 0.55)) : mix(hor, bot, pow(clamp(-h,0.0,1.0), 0.45));
           float s = max(dot(d, normalize(sunDir)), 0.0);
           c += sunCol * (pow(s, 900.0) * 1.2 + pow(s, 40.0) * 0.28 + pow(s, 6.0) * 0.08);
+          if (lin > 0.5) { // Ultra only: a deeper blue overhead and a soft glow around the sun, as real daylight scatters
+            float up = smoothstep(0.02, 0.85, h); float g = dot(c, vec3(0.2126, 0.7152, 0.0722));
+            c = mix(c, mix(vec3(g), c, 1.45) * vec3(0.8, 0.9, 1.04), up * 0.8);
+            c += sunCol * (pow(s, 14.0) * 0.12 + pow(s, 3.0) * 0.04) * (1.0 - 0.5 * up);
+            c = pow(max(c, 0.0), vec3(2.2)); } // and Ultra draws in linear light first
           gl_FragColor = vec4(c, 1.0); }`,
     });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(250, 32, 16), mat); this.sky.renderOrder = -10; this.sky.frustumCulled = false;
@@ -3031,7 +3048,7 @@ BB.gfx = {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(blades, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
     // all blades face up for lighting so the tufts are lit like the ground they stand on
     const nrm = geo.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0);
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.userData.keep = 1; // Ultra keeps the swaying grass as it is
     this.swayU = { value: 0 };
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = this.swayU;
@@ -3101,11 +3118,13 @@ BB.gfx = {
       o.receiveShadow = !basic; o.castShadow = !basic && !clear && !o.userData.fx;
     });
   },
-  // switch between High and Simple
+  // switch between High and Simple (M43: Ultra is High plus BB.ultra on top; it is switched off first, so the
+  // other settings run exactly as before)
   apply() {
     const W = this.W, d = BB.store.data; if (!W) return;
     const set = d?.gfx || 'auto';
-    this.level = set === 'simple' ? 'simple' : set === 'high' ? 'high' : this.autoDropped ? 'simple' : 'high'; // M35: cheaper tablets now get a lighter High first
+    if (set !== 'ultra') BB.ultra?.set(false);
+    this.level = set === 'simple' ? 'simple' : (set === 'high' || set === 'ultra') ? 'high' : this.autoDropped ? 'simple' : 'high'; // M35: cheaper tablets now get a lighter High first
     const hi = this.level === 'high', R = W.renderer;
     R.shadowMap.enabled = hi; W.sun.castShadow = hi;
     R.setPixelRatio(Math.min(window.devicePixelRatio || 1, hi ? (W.lowEnd ? 1.25 : 1.75) : 1));
@@ -3115,6 +3134,7 @@ BB.gfx = {
     for (const o of this.lawns || []) o.material.map = hi ? this.lawnTex : null;
     W.scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.needsUpdate = true)); });
     if (hi) this.setTier(W.lowEnd && !this.measured ? Math.max(1, this.tier) : this.tier); // cheaper tablets start one step lighter
+    if (set === 'ultra') { this.tier = 0; this.setTier(0); BB.ultra?.set(true); }
     W.resize?.();
   },
   // ---------- M35 speed check ----------
@@ -3129,7 +3149,7 @@ BB.gfx = {
   },
   joinable(o, dyn) {
     if (!o.isMesh || o.isInstancedMesh || !o.visible || o.userData.fx || o.userData.isHead || o.userData.solidMat) return false;
-    const m = o.material; if (Array.isArray(m) || !m.isMeshLambertMaterial || m.map || m.transparent || m.opacity < 1 || m.vertexColors || m.side !== THREE.FrontSide || (m.emissive && m.emissive.getHex() !== 0)) return false;
+    const m = o.material; if (Array.isArray(m) || !(m.isMeshLambertMaterial || m.userData?.ultraOf) || m.map || m.transparent || m.opacity < 1 || m.vertexColors || m.side !== THREE.FrontSide || (m.emissive && m.emissive.getHex() !== 0)) return false;
     const g = o.geometry; if (!g.attributes.position || !g.attributes.normal || g.morphAttributes?.position) return false;
     for (let a = o; a; a = a.parent) { if (dyn.has(a) || !a.visible) return false; if (a.parent === this.W.scene) break; }
     return true;
@@ -3235,6 +3255,7 @@ BB.gfx = {
     W.sun.position.set(sx + 16, pos.y + 30, sz + 11); W.sun.target.position.set(sx, pos.y, sz);
     if (P?.shadow) P.shadow.visible = !hi;
     if (this.vig) { const on = BB.ui?.screen === 'game'; if (this.vig.hidden === on) this.vig.hidden = !on; }
+    if (BB.ultra?.on) BB.ultra.frame(dt, t);
     if (hi) {
       this.swayU.value = t;
       for (const f of this.flies) {
@@ -3268,6 +3289,305 @@ BB.gfx = {
         else this.measured = true;
       }
     }
+  },
+};
+
+// ---- ultra.js ----
+/* BrainBlox Ultra graphics (M43): a more realistic look for laptops and strong computers, chosen only by hand in
+   the Menu. Auto, High and Simple are left exactly as they were: Ultra is switched off (everything put back)
+   before they apply, and switched on after High has applied.
+   What Ultra adds, all drawn in code here (no image files, no outside artwork):
+   - realistic materials (lit by roughness and the sky's own light) in place of the flat High materials
+   - the sky's light on everything (an environment map made from the sky), bigger and finer sun shadows
+   - more detailed block textures with surface bumps (normal maps)
+   - shiny water with moving ripples that reflects the sky in the water village
+   - an after-effects pass: ambient occlusion (soft contact shadows in corners), bloom (glow around bright light),
+     film-like tone and colour grading, and a light grain to stop colour banding. */
+BB.ultra = {
+  on: false, conv: new Map(), meshes: new Set(), overlay: new Set(), LAYER: 2,
+  set(on) {
+    const W = BB.gfx?.W; if (!W) return;
+    if (on === this.on) return;
+    if (on) this.enable(W); else this.disable(W);
+  },
+
+  // ---------- switching ----------
+  enable(W) {
+    this.on = true; const R = W.renderer;
+    this.keep = {
+      hemi: W.hemi.intensity, sun: W.sun.intensity, exp: R.toneMappingExposure, cam: ['left', 'right', 'top', 'bottom', 'far'].map((k) => W.sun.shadow.camera[k]),
+      map: W.sun.shadow.mapSize.x, bias: W.sun.shadow.bias, nb: W.sun.shadow.normalBias, fog: [W.scene.fog.near, W.scene.fog.far], type: R.shadowMap.type,
+    };
+    W.hemi.intensity = 0.55; W.sun.intensity = 3.1;
+    R.shadowMap.enabled = true; W.sun.castShadow = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+    const sc = W.sun.shadow.camera; sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.far = 110; sc.updateProjectionMatrix();
+    this.shadowSize(W, 4096); W.sun.shadow.bias = -0.0003; W.sun.shadow.normalBias = 0.02;
+    W.scene.fog.near = 55; W.scene.fog.far = 150;
+    R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    if (!this.terrainMat) this.buildTerrain(W);
+    W.terrain.material = this.terrainMat;
+    const gr = BB.gfx.list.grass[0];
+    if (gr && BB.gfx.grassCount) gr.count = BB.gfx.grassCount;
+    // the swaying grass keeps its own simple material, so it gets a little green glow to make up for the softer sky light
+    if (gr) { this.keep.grassEm = gr.material.emissive.getHex(); gr.material.emissive.setRGB(0.05, 0.11, 0.03); }
+    if (BB.gfx.motes) BB.gfx.motes.visible = true;
+    BB.gfx.skyU.lin.value = 1;
+    this.envMake(W); this.convertAll(W); this.water(W, true);
+    this.sizeTargets(W);
+  },
+  disable(W) {
+    this.on = false; const R = W.renderer, k = this.keep; if (!k) return;
+    W.hemi.intensity = k.hemi; W.sun.intensity = k.sun; R.toneMappingExposure = k.exp; R.shadowMap.type = k.type;
+    const sc = W.sun.shadow.camera; ['left', 'right', 'top', 'bottom', 'far'].forEach((n, i) => (sc[n] = k.cam[i])); sc.updateProjectionMatrix();
+    this.shadowSize(W, k.map); W.sun.shadow.bias = k.bias; W.sun.shadow.normalBias = k.nb;
+    W.scene.fog.near = k.fog[0]; W.scene.fog.far = k.fog[1];
+    W.scene.environment = null; BB.gfx.skyU.lin.value = 0;
+    const gr = BB.gfx.list.grass[0]; if (gr && k.grassEm !== undefined) gr.material.emissive.setHex(k.grassEm);
+    this.water(W, false);
+    for (const o of this.meshes) if (o.userData.ultraOld) { const old = o.userData.ultraOld; this.swapMat(o, old); delete o.userData.ultraOld; }
+    this.meshes.clear();
+    for (const o of this.overlay) o.layers.set(0); this.overlay.clear();
+    W._occN = null; // the see-through check looks again
+    W.scene.traverse((o) => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (m.needsUpdate = true)); });
+  },
+  shadowSize(W, n) {
+    if (W.sun.shadow.mapSize.x === n) return;
+    W.sun.shadow.mapSize.set(n, n); W.sun.shadow.map?.dispose(); W.sun.shadow.map = null;
+  },
+
+  // ---------- realistic materials ----------
+  // each flat High material gets one matching realistic material (shared things stay shared)
+  std(m) {
+    let s = this.conv.get(m);
+    if (s) return s;
+    s = new THREE.MeshStandardMaterial({
+      color: m.color.clone(), map: m.map || null, vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity, side: m.side,
+      emissive: m.emissive ? m.emissive.clone() : 0x000000, emissiveMap: m.emissiveMap || null, emissiveIntensity: m.emissiveIntensity ?? 1,
+      alphaTest: m.alphaTest, depthWrite: m.depthWrite, fog: m.fog, roughness: 0.78, metalness: 0, envMapIntensity: 0.85,
+    });
+    // pale and grey things (stone, metal, glass panels) are a little smoother so they catch the light
+    const hsl = {}; m.color.getHSL(hsl);
+    if (hsl.s < 0.12 && hsl.l > 0.35) { s.roughness = 0.55; s.envMapIntensity = 1.0; }
+    s.userData.ultraOf = m;
+    this.conv.set(m, s); return s;
+  },
+  convertable(o) {
+    if (!o.isMesh || o.userData.ultraOld || o.userData.ultraSkip || o.userData.water || o === BB.gfx.W.terrain) return false;
+    const u = o.userData, m = u.solidMat || o.material; // a see-through (faded) wall is changed through its solid material
+    if (!m || Array.isArray(m) || !m.isMeshLambertMaterial || m.userData.keep) return false;
+    return true;
+  },
+  // put a new material on, keeping the see-through copy used when a wall is between the camera and the player
+  swapMat(o, mat) {
+    const u = o.userData, faded = u.solidMat && o.material === u.fadeMat;
+    if (u.solidMat) { u.solidMat = mat; const f = mat.clone(); f.transparent = true; f.opacity = 0.28; f.depthWrite = false; u.fadeMat = f; }
+    o.material = faded ? u.fadeMat : mat;
+  },
+  convertAll(W) {
+    W.scene.traverse((o) => {
+      // signs, name tags and labels keep their exact colours: they are drawn after the effects, like in High
+      if ((o.isSprite || o.isMesh) && !o.userData.gfxSkip && o.layers.mask === 1) {
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        if (ms.length && ms.every((m) => m && m.toneMapped === false && !m.isShaderMaterial)) { o.layers.set(this.LAYER); this.overlay.add(o); return; }
+      }
+      if (!this.convertable(o)) return;
+      const old = o.userData.solidMat || o.material; o.userData.ultraOld = old; this.swapMat(o, this.std(old)); this.meshes.add(o);
+    });
+  },
+
+  // ---------- light from the sky ----------
+  envMake(W) {
+    const R = W.renderer, G = BB.gfx;
+    if (!this.pmrem) {
+      this.pmrem = new THREE.PMREMGenerator(R);
+      const u = G.skyU, mat = G.sky.material.clone(); // the same sky, written in linear light for the light map
+      mat.uniforms = { top: u.top, hor: u.hor, bot: u.bot, sunCol: u.sunCol, sunDir: u.sunDir, lin: { value: 1 } };
+      this.envScene = new THREE.Scene(); this.envSky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), mat); this.envScene.add(this.envSky);
+      // a soft ground bounce below the horizon so the undersides of things are not black
+      const gnd = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: 0x5f7f4a, side: THREE.DoubleSide }));
+      gnd.rotation.x = -Math.PI / 2; gnd.position.y = -6; this.envScene.add(gnd);
+    }
+    const old = this.env; this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 500).texture; W.scene.environment = this.env; old?.dispose();
+    this.envZone = G.skyZone;
+  },
+
+  // ---------- detailed blocks ----------
+  buildTerrain(W) {
+    const G = BB.gfx, r = G.rand(31), N = 256;
+    const height = new Float32Array(N * 2 * N), col = new Uint8ClampedArray(N * 2 * N * 4);
+    const noise = (x, y, s) => Math.sin(x * 0.11 * s + Math.sin(y * 0.07 * s) * 2.1) * Math.cos(y * 0.13 * s + Math.sin(x * 0.05 * s) * 1.7);
+    for (let y = 0; y < N * 2; y++) for (let x = 0; x < N; x++) {
+      const i = y * N + x, top = y < N, ly = top ? y : y - N;
+      let h, v;
+      if (top) { // grass-like top: soft clumps and fine speckle, a rounded bevel at the edges
+        const e = Math.min(x, ly, N - 1 - x, N - 1 - ly);
+        h = 0.5 + noise(x, ly, 1) * 0.15 + noise(x, ly, 3.7) * 0.08 + (r() - 0.5) * 0.12 - (e < 10 ? (10 - e) * 0.03 : 0);
+        v = 0.9 + noise(x, ly, 1.3) * 0.05 + (r() - 0.5) * 0.06 - (e < 4 ? 0.1 : e < 10 ? 0.03 : 0);
+      } else { // side: earth in layers with stones
+        const band = Math.sin(ly * 0.09 + noise(x, ly, 0.5) * 0.8) * 0.05;
+        h = 0.5 + band + (r() - 0.5) * 0.1; v = 0.84 + band * 0.6 + (r() - 0.5) * 0.08;
+        const e = Math.min(x, N - 1 - x); if (ly < 8) { v += 0.05; } if (ly > N - 10 || e < 4) { v -= 0.1; h -= 0.1; }
+      }
+      height[i] = h; const k = Math.max(0, Math.min(255, Math.round(v * 255))); col.set([k, k, k, 255], i * 4);
+    }
+    // round stones on the side
+    for (let s = 0; s < 70; s++) {
+      const cx = r() * N, cy = N + 12 + r() * (N - 24), rad = 3 + r() * 7;
+      for (let y = Math.floor(cy - rad); y <= cy + rad; y++) for (let x = Math.floor(cx - rad); x <= cx + rad; x++) {
+        if (x < 0 || x >= N || y < N || y >= N * 2) continue; const d = Math.hypot(x - cx, y - cy) / rad; if (d > 1) continue;
+        const i = y * N + x; height[i] += Math.sqrt(1 - d * d) * 0.35; const k = Math.round(Math.min(255, col[i * 4] * 0.92 + 14)); col.set([k, k, k, 255], i * 4);
+      }
+    }
+    const cv = (data) => { const c = document.createElement('canvas'); c.width = N; c.height = N * 2; c.getContext('2d').putImageData(new ImageData(data, N, N * 2), 0, 0); return c; };
+    const nrm = new Uint8ClampedArray(N * 2 * N * 4), H = (x, y) => height[Math.max(0, Math.min(N * 2 - 1, y)) * N + Math.max(0, Math.min(N - 1, x))];
+    for (let y = 0; y < N * 2; y++) for (let x = 0; x < N; x++) {
+      const dx = (H(x + 1, y) - H(x - 1, y)) * 2.4, dy = (H(x, y + 1) - H(x, y - 1)) * 2.4, l = Math.hypot(dx, dy, 1);
+      nrm.set([Math.round((-dx / l * 0.5 + 0.5) * 255), Math.round((dy / l * 0.5 + 0.5) * 255), Math.round((1 / l * 0.5 + 0.5) * 255), 255], (y * N + x) * 4);
+    }
+    const map = new THREE.CanvasTexture(cv(col)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const nmap = new THREE.CanvasTexture(cv(nrm)); nmap.anisotropy = 8;
+    // the colour of each block comes from the blocks themselves, as in High
+    this.terrainMat = new THREE.MeshStandardMaterial({ map, normalMap: nmap, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.92, metalness: 0, envMapIntensity: 0.8 });
+  },
+
+  // ---------- water ----------
+  water(W, on) {
+    const list = []; W.scene.traverse((o) => { if (o.isMesh && o.userData.water) list.push(o); });
+    if (!list.length) return;
+    if (!this.waterMat) {
+      const N = 128, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), img = g.createImageData(N, N), r = BB.gfx.rand(9);
+      const waves = Array.from({ length: 6 }, () => [r() * 6.28, 1 + Math.floor(r() * 4), 1 + Math.floor(r() * 4), 0.4 + r() * 0.6]);
+      const h = (x, y) => waves.reduce((s, [p, a, b, k]) => s + Math.sin((x * a + y * b) * 6.283 / N + p) * k, 0);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const dx = (h(x + 1, y) - h(x - 1, y)) * 3, dy = (h(x, y + 1) - h(x, y - 1)) * 3, l = Math.hypot(dx, dy, 1);
+        img.data.set([(-dx / l * 0.5 + 0.5) * 255, (dy / l * 0.5 + 0.5) * 255, (1 / l * 0.5 + 0.5) * 255, 255], (y * N + x) * 4);
+      }
+      g.putImageData(img, 0, 0);
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 3); this.waterNormal = t;
+      this.waterMat = new THREE.MeshStandardMaterial({ color: 0x1d8fc4, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.86, normalMap: t, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.6 });
+    }
+    for (const o of list) {
+      if (on && !o.userData.waterOld) { o.userData.waterOld = o.material; o.material = this.waterMat; }
+      else if (!on && o.userData.waterOld) { o.material = o.userData.waterOld; delete o.userData.waterOld; }
+    }
+  },
+
+  // ---------- after effects ----------
+  quad() {
+    if (this.fsq) return;
+    this.fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.fsScene = new THREE.Scene();
+    this.fsq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.fsq.frustumCulled = false; this.fsScene.add(this.fsq);
+    const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+    const S = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false, extensions: { derivatives: true } });
+    // ambient occlusion: look around each point for nearby surfaces that block the sky's light
+    const kern = []; const r = BB.gfx.rand(17);
+    for (let i = 0; i < 14; i++) { const v = new THREE.Vector3(r() * 2 - 1, r() * 2 - 1, r() * 0.85 + 0.15).normalize(); const s = (i + 1) / 14; v.multiplyScalar(0.15 + 0.85 * s * s); kern.push(v); }
+    this.aoMat = S(`uniform sampler2D tDepth; uniform mat4 uProj; uniform mat4 uInv; uniform vec3 uKern[14]; uniform float uRad; varying vec2 vUv;
+      vec3 vpos(vec2 uv){ float z = texture2D(tDepth, uv).x; vec4 c = vec4(uv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); vec4 v = uInv * c; return v.xyz / v.w; }
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        float z = texture2D(tDepth, vUv).x; if (z >= 0.9999) { gl_FragColor = vec4(1.0); return; }
+        vec3 p = vpos(vUv); vec3 n = normalize(cross(dFdx(p), dFdy(p)));
+        float a = hash(gl_FragCoord.xy) * 6.2831; vec3 rv = vec3(cos(a), sin(a), 0.0);
+        vec3 t = normalize(rv - n * dot(rv, n)); vec3 b = cross(n, t); mat3 tbn = mat3(t, b, n);
+        float rad = uRad * clamp(-p.z / 12.0, 0.6, 2.5), occ = 0.0;
+        for (int i = 0; i < 14; i++) {
+          vec3 s = p + tbn * uKern[i] * rad; vec4 q = uProj * vec4(s, 1.0); vec2 uv = q.xy / q.w * 0.5 + 0.5;
+          if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) continue;
+          float sz = vpos(uv).z; float range = smoothstep(0.0, 1.0, rad / max(abs(p.z - sz), 0.0001));
+          occ += (sz >= s.z + 0.03 ? 1.0 : 0.0) * range;
+        }
+        gl_FragColor = vec4(vec3(1.0 - occ / 14.0), 1.0); }`,
+      { tDepth: { value: null }, uProj: { value: new THREE.Matrix4() }, uInv: { value: new THREE.Matrix4() }, uKern: { value: kern }, uRad: { value: 0.55 } });
+    // bright parts for the glow
+    this.brightMat = S(`uniform sampler2D tColor; uniform float uThr; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(tColor, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = clamp((l - uThr) / max(l, 0.0001), 0.0, 1.0); gl_FragColor = vec4(c * k, 1.0); }`,
+      { tColor: { value: null }, uThr: { value: 0.95 } });
+    this.blurMat = S(`uniform sampler2D tIn; uniform vec2 uDir; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(tIn, vUv).rgb * 0.227027;
+        c += texture2D(tIn, vUv + uDir * 1.3846).rgb * 0.3162162; c += texture2D(tIn, vUv - uDir * 1.3846).rgb * 0.3162162;
+        c += texture2D(tIn, vUv + uDir * 3.2308).rgb * 0.0702703; c += texture2D(tIn, vUv - uDir * 3.2308).rgb * 0.0702703;
+        gl_FragColor = vec4(c, 1.0); }`, { tIn: { value: null }, uDir: { value: new THREE.Vector2() } });
+    this.copyMat = S('uniform sampler2D tIn; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tIn, vUv).rgb, 1.0); }', { tIn: { value: null } });
+    // final picture: contact shadows, glow, film-like tone, colour grading and fine grain
+    this.finalMat = S(`uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tAO; uniform sampler2D tB1; uniform sampler2D tB2; uniform vec2 uAOtx; uniform float uExp; uniform float uTime; varying vec2 vUv;
+      vec3 rrt(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
+      vec3 aces(vec3 c){ // the same film curve as High
+        const mat3 iM = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
+        const mat3 oM = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
+        c = iM * (c / 0.6); c = rrt(c); return clamp(oM * c, 0.0, 1.0); }
+      vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+      void main(){
+        vec3 c = texture2D(tColor, vUv).rgb; float z = texture2D(tDepth, vUv).x;
+        float ao = 0.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) ao += texture2D(tAO, vUv + vec2(float(x), float(y)) * uAOtx).r; ao /= 9.0;
+        c *= mix(1.0, ao, 0.85);
+        c += texture2D(tB1, vUv).rgb * 0.28 + texture2D(tB2, vUv).rgb * 0.22;
+        if (z < 0.99999) { // the sky keeps its exact colours, as in High
+        c = aces(c * uExp);
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(vec3(l), c, 1.1);                                // a little richer colour
+        c = c * vec3(1.02, 1.0, 0.97) + vec3(0.0, 0.004, 0.012) * (1.0 - l); // warm light, cool shade
+        c = clamp((c - 0.5) * 1.05 + 0.5, 0.0, 1.0);             // gentle contrast
+        }
+        c = clamp(c, 0.0, 1.0);
+        c = toSRGB(c);
+        c += (fract(sin(dot(gl_FragCoord.xy + uTime, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+        gl_FragColor = vec4(c, 1.0);
+        gl_FragDepthEXT = z; }`, // the depth goes on too, so labels drawn after it hide behind walls
+      { tColor: { value: null }, tDepth: { value: null }, tAO: { value: null }, tB1: { value: null }, tB2: { value: null }, uAOtx: { value: new THREE.Vector2() }, uExp: { value: 1.0 }, uTime: { value: 0 } });
+    Object.assign(this.finalMat, { depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth }); this.finalMat.extensions.fragDepth = true;
+  },
+  sizeTargets(W) {
+    this.quad();
+    const R = W.renderer, s = R.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(2, s.x), h = Math.max(2, s.y);
+    if (this.tw === w && this.th === h) return; this.tw = w; this.th = h;
+    for (const t of [this.rtMain, this.rtAO, this.rtB0, this.rtB1a, this.rtB1b, this.rtB2a, this.rtB2b]) t?.dispose();
+    const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType;
+    this.rtMain = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthTexture: dt, depthBuffer: true, samples: 4 });
+    const mk = (a, b) => new THREE.WebGLRenderTarget(Math.max(1, a), Math.max(1, b), { type: THREE.HalfFloatType, depthBuffer: false });
+    this.rtAO = mk(w >> 1, h >> 1); this.rtB0 = mk(w >> 1, h >> 1);
+    this.rtB1a = mk(w >> 2, h >> 2); this.rtB1b = mk(w >> 2, h >> 2); this.rtB2a = mk(w >> 3, h >> 3); this.rtB2b = mk(w >> 3, h >> 3);
+  },
+  pass(mat, target) { const R = BB.gfx.W.renderer; this.fsq.material = mat; R.setRenderTarget(target); R.render(this.fsScene, this.fsCam); },
+  blur(src, tmp, dst) {
+    const b = this.blurMat;
+    b.uniforms.tIn.value = src.texture; b.uniforms.uDir.value.set(1 / src.width, 0); this.pass(b, tmp);
+    b.uniforms.tIn.value = tmp.texture; b.uniforms.uDir.value.set(0, 1 / tmp.height); this.pass(b, dst);
+  },
+  // draws the whole frame; returns false if it could not, so the normal drawing is used
+  render() {
+    const W = BB.gfx?.W; if (!this.on || !W) return false;
+    try {
+      this.sizeTargets(W); const R = W.renderer, cam = W.camera;
+      cam.layers.set(0); R.setRenderTarget(this.rtMain); R.clear(); R.render(W.scene, cam);
+      const ao = this.aoMat.uniforms; ao.tDepth.value = this.rtMain.depthTexture; ao.uProj.value.copy(cam.projectionMatrix); ao.uInv.value.copy(cam.projectionMatrixInverse);
+      this.pass(this.aoMat, this.rtAO);
+      this.brightMat.uniforms.tColor.value = this.rtMain.texture; this.pass(this.brightMat, this.rtB0);
+      this.copyMat.uniforms.tIn.value = this.rtB0.texture; this.pass(this.copyMat, this.rtB1b);
+      this.blur(this.rtB1b, this.rtB1a, this.rtB1b);
+      this.copyMat.uniforms.tIn.value = this.rtB1b.texture; this.pass(this.copyMat, this.rtB2b);
+      this.blur(this.rtB2b, this.rtB2a, this.rtB2b);
+      const f = this.finalMat.uniforms; f.tColor.value = this.rtMain.texture; f.tAO.value = this.rtAO.texture; f.tB1.value = this.rtB1b.texture; f.tB2.value = this.rtB2b.texture;
+      f.uAOtx.value.set(1 / this.rtAO.width, 1 / this.rtAO.height); f.uExp.value = R.toneMappingExposure; f.uTime.value = (f.uTime.value + 1) % 1000;
+      f.tDepth.value = this.rtMain.depthTexture; this.pass(this.finalMat, null);
+      // labels, signs and name tags on top, in their exact colours, hidden behind walls by the depth above
+      const sh = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; R.autoClear = false; cam.layers.set(this.LAYER);
+      R.render(W.scene, cam);
+      cam.layers.set(0); R.autoClear = true; R.shadowMap.autoUpdate = sh;
+      this.frames = (this.frames || 0) + 1;
+      return true;
+    } catch (e) {
+      this.failed = String(e.message || e); const R = BB.gfx.W.renderer; R.setRenderTarget(null); R.autoClear = true; BB.gfx.W.camera.layers.set(0);
+      // this device cannot draw Ultra: go back to High, which it can
+      setTimeout(() => { if (BB.store.data.gfx === 'ultra') { BB.store.data.gfx = 'high'; BB.gfx.apply(); BB.store.save(); } }, 0);
+      return false;
+    }
+  },
+  frame(dt, t) {
+    const W = BB.gfx?.W; if (!this.on || !W) return;
+    if ((this._cv = (this._cv || 0) + dt) > 1.2) { this._cv = 0; this.convertAll(W); this.water(W, true); }
+    if (this.waterNormal) { this.waterNormal.offset.x = (t * 0.02) % 1; this.waterNormal.offset.y = (t * 0.013) % 1; }
+    const G = BB.gfx; if (G.skyZone !== this.envZone && G.skyK >= 1) this.envMake(W); // the light changes with the island's sky
   },
 };
 
@@ -3366,6 +3686,7 @@ BB.ui = {
   screen: null, modalOpen: false, queue: [], petPreview: null,
   root() { return BB.$('#screens'); },
   show(name) {
+    if (name !== 'game' && this.screen === 'game') BB.fs?.unlock?.(); // M48: landscape only while in the game
     this.screen = name;
     BB.$$('.screen').forEach((s) => s.remove());
     BB.$('#hud').hidden = name !== 'game'; BB.$('#touch').hidden = name !== 'game';
@@ -3383,6 +3704,7 @@ BB.ui = {
       <button class="btn big primary" id="go-play">${BB.t('play')}</button>
       <div class="row"><button class="btn ghost" id="go-parent">${BB.t('parents')}</button>
       <button class="btn ghost" id="lang">${BB.store.data.lang === 'ms' ? 'English' : 'Bahasa Melayu'}</button></div>
+      ${BB.online && !BB.online.session ? `<p class="fine" id="ol-hint">${BB.store.data.lang === 'ms' ? 'Main dalam talian bersama keluarga lain: ibu bapa log masuk dengan Google di ruang Ibu Bapa.' : 'Online play with other families: a parent signs in with Google in the Parents area.'}</p>` : ''}
       <p class="fine">v${BB.VERSION} prototype · progress is saved on this device${BB.store.localOk ? '' : ' (device storage is blocked here, so progress lasts until you close the page)'}</p></div>`;
   },
   bind_welcome(d) {
@@ -3453,7 +3775,7 @@ BB.ui = {
     const day = p.daily[BB.dateKey()] || { q: 0 };
     BB.$('#hud-goal').textContent = `${Math.min(day.q, p.settings.dailyTarget)}/${p.settings.dailyTarget}`;
     BB.$('#hud-goalbar').style.width = BB.pct(Math.min(day.q, p.settings.dailyTarget), p.settings.dailyTarget) + '%';
-    BB.$$('[data-t]').forEach((e) => (e.textContent = BB.t(e.dataset.t))); BB.fs?.sync();
+    BB.$$('[data-t]').forEach((e) => (e.textContent = BB.t(e.dataset.t))); BB.$$('.hb .lb[data-t]').forEach((e) => { const b = e.closest('.hb'); b.setAttribute('aria-label', BB.t(e.dataset.t)); b.title = BB.t(e.dataset.t); }); BB.fs?.sync();
     BB.hud?.update(p); // M27: dock icons, Quests "!", quest chest bar
   },
   // ---------- modal ----------
@@ -3655,9 +3977,10 @@ BB.ui = {
     const p = BB.profile(), ms = BB.store.data.lang === 'ms';
     const c = BB.rewards.chestInfo(p);
     const rows = BB.MISSIONS.map((m) => { const s = p.missions[m.id]; const locked = m.boss && !p.bridge; const fresh = !locked && !s?.completed; return `<div class="quest ${locked ? 'locked' : ''} ${fresh ? 'fresh' : ''}"><b>${fresh ? `<i class="qnew">!</i>` : ''}${BB.L(m.title)}</b><small>${BB.esc(m.npc)} · ${m.topics.map(BB.topicName).join(', ')}</small><span class="stars">${locked ? '🔒' : s ? '★'.repeat(s.stars) + '☆'.repeat(3 - s.stars) : '☆☆☆'}</span>${locked ? '' : `<button class="btn sm primary" data-go="${m.id}">${ms ? 'Pergi' : 'Go'}</button>`}</div>`; }).join('');
-    this.modal(`<h2>${BB.t('quests')}</h2><div class="chest-line"><span class="qchest">${BB.CHEST_SVG(c.all)}</span><span>${c.all ? BB.t('chestAll') : `${BB.t('chestHow')} <b>${c.have}/${c.need} ★</b>`}</span></div>${rows}<p class="small">${ms ? 'Tekan Pergi dan watak anda akan berjalan ke sana. Gerakkan kayu bedik untuk berhenti.' : 'Tap Go and your character walks there. Move the joystick to stop.'}</p><div class="row"><button class="btn ghost" id="plan">${BB.t('planTitle')}</button><button class="btn primary" id="ok">${BB.t('close')}</button></div>`, 'wide closable');
+    this.modal(`<h2>${BB.t('quests')}</h2><div class="chest-line"><span class="qchest">${BB.CHEST_SVG(c.all)}</span><span>${c.all ? BB.t('chestAll') : `${BB.t('chestHow')} <b>${c.have}/${c.need} ★</b>`}</span></div>${rows}<p class="small">${ms ? 'Tekan Pergi dan watak anda akan berjalan ke sana. Gerakkan kayu bedik untuk berhenti.' : 'Tap Go and your character walks there. Move the joystick to stop.'}</p><div class="row"><button class="btn ghost" id="plan">${BB.t('planTitle')}</button><button class="btn ghost" id="q-badges">🏅 ${BB.t('badgeBook')}</button><button class="btn primary" id="ok">${BB.t('close')}</button></div>`, 'wide closable');
     BB.$('#ok').onclick = () => this.close();
     BB.$('#plan').onclick = () => { this.close(); this.plan(); };
+    BB.$('#q-badges').onclick = () => { this.close(); this.badges(); };
     // M29: Go makes the character walk there (through a door or the ferry if needed) instead of jumping straight there
     BB.$$('[data-go]').forEach((b) => (b.onclick = () => { this.close(); BB.walk.go(b.dataset.go); }));
   },
@@ -3667,10 +3990,7 @@ BB.ui = {
       <button class="btn" id="m-lang">${BB.t('language')}: ${d.lang === 'ms' ? 'Bahasa Melayu' : 'English'}</button>
       <button class="btn" id="m-sound">${BB.t('sound')}: ${BB.t(d.sound ? 'on' : 'off')}</button>
       <button class="btn" id="m-music">${BB.t('music')}: ${BB.t(d.music !== false ? 'on' : 'off')}</button>
-      <button class="btn" id="m-gfx">${BB.t('graphics')}: ${BB.t({ high: 'gfxHigh', simple: 'gfxSimple' }[d.gfx] || 'gfxAuto')}${!d.gfx || d.gfx === 'auto' ? ` (${BB.t(BB.gfx?.level === 'simple' ? 'gfxSimple' : 'gfxHigh')})` : ''}</button>
-      <button class="btn" id="m-badges">${BB.t('badges')}</button>
-      <button class="btn" id="m-dress">👕 ${BB.t('dressTitle')}</button>
-      <button class="btn" id="m-game">🎈 ${BB.t('gameTitle')}</button>
+      <button class="btn" id="m-gfx">${BB.t('graphics')}: ${BB.t({ high: 'gfxHigh', simple: 'gfxSimple', ultra: 'gfxUltra' }[d.gfx] || 'gfxAuto')}${!d.gfx || d.gfx === 'auto' ? ` (${BB.t(BB.gfx?.level === 'simple' ? 'gfxSimple' : 'gfxHigh')})` : ''}</button>
       <button class="btn" id="m-parent">${BB.t('parents')}</button>
       <button class="btn primary" id="m-exit">${BB.t('saveExit')}</button>
       <button class="btn ghost" id="ok">${BB.t('close')}</button></div>
@@ -3679,10 +3999,7 @@ BB.ui = {
     BB.$('#m-lang').onclick = () => { d.lang = d.lang === 'ms' ? 'en' : 'ms'; BB.store.save(); BB.world.relang?.(); this.close(); this.hud(); this.menu(); };
     BB.$('#m-sound').onclick = () => { d.sound = !d.sound; BB.store.save(); BB.sound.play('click'); this.close(); this.menu(); };
     BB.$('#m-music').onclick = () => { d.music = d.music === false; BB.store.save(); BB.music.tick(); this.close(); this.menu(); };
-    BB.$('#m-gfx').onclick = () => { d.gfx = { auto: 'high', high: 'simple', simple: 'auto' }[d.gfx || 'auto']; BB.store.save(); if (BB.gfx) Object.assign(BB.gfx, { measured: false, autoDropped: false, tier: 0 }); BB.gfx?.apply(); this.close(); this.menu(); };
-    BB.$('#m-badges').onclick = () => { this.close(); this.badges(); };
-    BB.$('#m-dress').onclick = () => { this.close(); this.dressing(); };
-    BB.$('#m-game').onclick = () => { this.close(); BB.games.pick(); };
+    BB.$('#m-gfx').onclick = () => { d.gfx = { auto: 'high', high: 'simple', simple: 'ultra', ultra: 'auto' }[d.gfx || 'auto']; BB.store.save(); if (d.gfx === 'ultra') BB.ui.toast(BB.t('gfxUltraNote'), 5200); if (BB.gfx) Object.assign(BB.gfx, { measured: false, autoDropped: false, tier: 0 }); BB.gfx?.apply(); this.close(); this.menu(); };
     BB.$('#m-parent').onclick = () => { this.close(); BB.parent.gate(); };
     BB.$('#m-exit').onclick = () => { this.close(); BB.main.exit(); };
   },
@@ -3692,7 +4009,7 @@ BB.ui = {
     window.addEventListener('popstate', () => { if (!this.modalOpen) return; this.dismiss(); if (this.modalOpen && !history.state?.bbPanel) { try { history.pushState({ bbPanel: 1 }, ''); } catch (e) {} } });
     const W = BB.world, inp = W.input, keys = new Set();
     // M36: keys are read by their place on the keyboard (e.code), so Shift, Caps Lock or another layout never
-    // changes which key is held. Shift (left or right, pressed before or while moving) makes keyboard walking a run.
+    // changes which key is held. M44: keys always run now, so Shift is no longer needed (it does no harm).
     let shift = false;
     const CODE = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
     const sync = () => {
@@ -3749,7 +4066,10 @@ BB.ui = {
     BB.$('#h-pet').onclick = () => this.petPanel();
     BB.$('#h-quests').onclick = () => this.quests();
     BB.$('#h-menu').onclick = () => this.menu();
-    BB.$('#h-badges').onclick = () => this.badges();
+    // M47: Dress up and Games sit in the dock; the badge book opens from your name card or the Quests panel
+    BB.$('#h-dress').onclick = () => this.dressing();
+    BB.$('#h-games').onclick = () => BB.games.pick();
+    const me = BB.$('#hud-me'); if (me) { me.onclick = () => this.badges(); me.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.badges(); } }; }
     BB.$('#h-ranks').onclick = () => this.ranks(); // M39: leaderboard (TAB on a keyboard)
     BB.$('#h-chat').onclick = () => this.chatPanel(); // M40
     BB.$('#h-home').onclick = () => (BB.story.atStory() ? BB.story.go(false) : BB.science.atSci() ? BB.science.go(false) : BB.isles.atAny() ? BB.isles.go(null) : BB.home.go(!BB.home.atHome()));
@@ -3854,10 +4174,12 @@ Object.assign(BB.ui, {
       <table class="rk" id="rk-table"><thead><tr><th>#</th><th>${ms ? 'Pemain' : 'Player'}</th><th>${by === 'genius' ? (ms ? 'Skor' : 'Score') : (ms ? 'Misi' : 'Missions')}</th></tr></thead><tbody>
       ${rows.map((r) => `<tr class="${isMe(r) ? 'me' : ''}" data-pid="${BB.esc(r.id || '')}"><td>${medal(r.rank)}</td><td>${BB.esc(r.nickname)}${isMe(r) ? ` <small>(${ms ? 'anda' : 'you'})</small>` : ''}${live && r.online ? ' <span class="dotg" title="online" aria-label="online"></span>' : ''}</td><td>${r.score}</td></tr>`).join('')}</tbody></table>
       <h3 class="rk-on">${ms ? 'Dalam talian sekarang' : 'Online now'} <span class="dotg" aria-hidden="true"></span> ${on.length}</h3>
-      <ul class="rk-online" id="rk-online">${on.map((o) => `<li><span class="dotg" aria-hidden="true"></span>${BB.esc(o.nickname)}${o.here ? ` <small>(${live ? (ms ? 'anda' : 'you') : (ms ? 'peranti ini' : 'this device')})</small>` : ''}</li>`).join('')}</ul>
+      <ul class="rk-online" id="rk-online">${on.map((o) => { const hid = live && !o.here && BB.net?.hidden(o.nickname); return `<li><span class="dotg" aria-hidden="true"></span>${BB.esc(o.nickname)}${o.here ? ` <small>(${live ? (ms ? 'anda' : 'you') : (ms ? 'peranti ini' : 'this device')})</small>` : ''}${live && !o.here && !o.mine ? ` <button class="btn ghost tiny" data-hide="${BB.esc(o.nickname)}" data-hid="${hid ? 1 : 0}">${hid ? (ms ? 'Tunjuk' : 'Show') : (ms ? 'Sembunyi' : 'Hide')}</button>` : ''}</li>`; }).join('')}</ul>
       <p class="small" id="rk-note">${live ? (ms ? 'Pemain daripada semua keluarga yang log masuk. Nama samaran dan nombor sahaja.' : 'Players from every family that signed in. Nicknames and a number only.') : (ms ? 'Buat masa ini hanya pemain dalam peranti ini ditunjukkan. Pemain lain muncul selepas ibu bapa log masuk di ruang ibu bapa (di Chrome, di brainblox.github.io).' : 'For now only players on this device are shown. Players from other families appear after a parent signs in from the parents\' area (in Chrome, at brainblox.github.io).')}</p>
       <div class="row"><button class="btn primary" id="ok">${BB.t('close')}</button></div>`, 'dialog closable ranks');
     BB.$$('[data-rk]').forEach((b) => (b.onclick = () => this.ranks(b.dataset.rk)));
+    // M45: hide a player: their avatar leaves this child's world and their chat messages stop showing (a parent can undo it in the parents' area)
+    BB.$$('[data-hide]').forEach((b) => (b.onclick = () => { const p = BB.profile(), n = b.dataset.hide; if (b.dataset.hid === '1') BB.chat.unmute(p, n); else BB.chat.mute(p, n); this.ranks(by); }));
     BB.$('#ok').onclick = () => this.close();
   },
   // M41: just back from the parent's Google sign-in
@@ -3983,6 +4305,8 @@ BB.ICONS = {
   badges: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h3.5l2.5 6.5H9.5zM17 2h-3.5L11 8.5h3.5z" fill="#7c3aed"/><circle cx="12" cy="15" r="6.2" fill="#facc15" stroke="#a16207" stroke-width="1.4"/><path d="M12 11.6l1.1 2.2 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#a16207"/></svg>',
   home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5V20.5h15V10.5L12 4z" fill="#2563eb"/><path d="M2.5 11.5L12 3.2l9.5 8.3" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="14" width="4" height="6.5" rx="1" fill="#facc15"/></svg>',
   village: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="20.5" rx="9.5" ry="2.5" fill="#fbbf24"/><path d="M12.5 20.5c0-5 .3-8.5 1-11" stroke="#92400e" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M13.5 9.5C11 6.5 7 7 5.5 9.5c3-1.2 5.5-.6 8 0zM13.5 9.5c2.5-3 6.5-2.5 8 0-3-1.2-5.5-.6-8 0zM13.5 9.5c-.8-3.2 1-6 3.4-6.4-1 2-2.2 4-3.4 6.4z" fill="#22c55e"/></svg>',
+  dress: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 3.5 4 6l1.8 4.2 2.2-.9V20.5h8V9.3l2.2.9L20 6l-4.5-2.5c-.6 1.6-1.9 2.4-3.5 2.4s-2.9-.8-3.5-2.4z" fill="#f472b6" stroke="#9d174d" stroke-width="1.3" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.3" fill="#fff"/><circle cx="12" cy="15.6" r="1.3" fill="#fff"/></svg>',
+  games: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.7 3.4a2.4 2.4 0 0 1-4 1.2L14.4 16H9.6l-2.3 2a2.4 2.4 0 0 1-4-1.2l-.7-3.4A4.5 4.5 0 0 1 7 8z" fill="#a78bfa" stroke="#5b21b6" stroke-width="1.3" stroke-linejoin="round"/><path d="M7.5 10.6v3.4M5.8 12.3h3.4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="15.6" cy="11.2" r="1.1" fill="#facc15"/><circle cx="17.6" cy="13.4" r="1.1" fill="#4ade80"/></svg>',
   ranks: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#facc15" stroke="#a16207" stroke-width="1.3"/><path d="M7 6H4.2v1.2A3.3 3.3 0 0 0 7.6 10.4M17 6h2.8v1.2a3.3 3.3 0 0 1-3.4 3.2" fill="none" stroke="#a16207" stroke-width="1.6"/><path d="M10.6 13.6h2.8v3.2h-2.8z" fill="#d97706"/><rect x="7.5" y="16.6" width="9" height="3.6" rx="1" fill="#2563eb"/><path d="M12 5.6l.8 1.7 1.8.2-1.3 1.2.4 1.8-1.7-.9-1.7.9.4-1.8-1.3-1.2 1.8-.2z" fill="#fff"/></svg>',
   chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.6 4v-4H6.5A2.5 2.5 0 0 1 4 12.5z" fill="#38bdf8" stroke="#0369a1" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8.5" cy="9" r="1.3" fill="#fff"/><circle cx="12" cy="9" r="1.3" fill="#fff"/><circle cx="15.5" cy="9" r="1.3" fill="#fff"/></svg>',
   menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="2.8" rx="1.4" fill="#0f172a"/><rect x="4" y="10.6" width="16" height="2.8" rx="1.4" fill="#0f172a"/><rect x="4" y="16.2" width="16" height="2.8" rx="1.4" fill="#0f172a"/></svg>',
@@ -3996,8 +4320,8 @@ BB.CHEST_SVG = (open) => `<svg viewBox="0 0 48 48" aria-hidden="true">${open
 BB.hud = {
   // Put icons and labels into the dock buttons once.
   init() {
-    const set = (id, icon, t) => { const b = BB.$(id); if (!b) return; b.innerHTML = `<span class="ico">${BB.ICONS[icon]}</span><span class="lb"${t ? ` data-t="${t}"` : ''}></span>`; };
-    set('#h-quests', 'quests', 'quests'); set('#h-shop', 'shop', 'shop'); set('#h-pet', 'pet', 'pet'); set('#h-badges', 'badges', 'badges'); set('#h-ranks', 'ranks', 'ranks'); set('#h-chat', 'chat', 'chat');
+    const set = (id, icon, t) => { const b = BB.$(id); if (!b) return; if (t) { b.setAttribute('aria-label', BB.t(t)); b.title = BB.t(t); } b.innerHTML = `<span class="ico">${BB.ICONS[icon]}</span><span class="lb"${t ? ` data-t="${t}"` : ''}></span>`; };
+    set('#h-quests', 'quests', 'quests'); set('#h-shop', 'shop', 'shop'); set('#h-pet', 'pet', 'pet'); set('#h-dress', 'dress', 'dressShort'); set('#h-games', 'games', 'gamesShort'); set('#h-ranks', 'ranks', 'ranks'); set('#h-chat', 'chat', 'chat');
     set('#h-home', 'home'); set('#h-menu', 'menu', 'menu'); set('#h-fs', 'fsOn');
     const q = BB.$('#h-quests'); if (q) q.insertAdjacentHTML('beforeend', '<b class="bang" aria-hidden="true">!</b>');
     const bar = BB.$('#qbar'); if (bar) bar.onclick = () => { BB.sound?.play?.('click'); BB.ui.quests(); };
@@ -4790,6 +5114,178 @@ BB.online = {
   },
 };
 
+// ---- net.js ----
+/* BrainBlox M45: the shared open world. Players whose parent signed in and copied them online see each other walk
+   and run around the same world, live.
+   - Uses Supabase Realtime (free plan) through its own WebSocket address, with no library: private channels named
+     world:<place>, so players only hear from players in the same part of the world. Presence says who is there and
+     broadcast carries where they are, about once a second while moving.
+   - Only these go out: the player's server id, a position in the game world (never a real place), which way they face,
+     walk or run, and the avatar's look (colour and outfit choices). Nothing is stored on the server.
+   - Names above other players never come from the live messages. They come from the server (bb_world_names): the
+     server-checked nickname#number of players who are online now and whose parent left "Show in the shared world" on.
+     A player the server does not name is not shown.
+   - Players a child has muted or hidden are not shown. The parent can switch the shared world off for each child.
+   - Without a parent's sign-in (or offline) nothing here runs and the game plays as before. */
+BB.net = {
+  SEND_MS: 1000, IDLE_MS: 12000, DELAY_MS: 1100, GONE_MS: 20000, NAMES_MS: 15000, MAX_SHOWN: 30, BEAT_MS: 25000,
+  ws: null, topic: '', joinRef: '', ref: 0, joined: false, hb: 0, retryT: 0, retryN: 0, failed: '', lastSend: 0, lastPos: null, lastLook: 0,
+  others: new Map(), names: {}, namesAt: 0, asking: false, again: 0, present: new Set(), sent: 0, got: 0,
+  Sock() { return (typeof window !== 'undefined' && window.WebSocket) || null; }, // tests may route it to a stand-in
+  // ---- may this player be in the shared world now?
+  allowed(p) { return !!(p && BB.online.linked(p) && p.settings?.world !== false && BB.ui?.screen === 'game'); },
+  place() { return BB.online.place(); },
+  url() { return BB.online.CFG.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(BB.online.CFG.key) + '&vsn=1.0.0'; },
+  // checked every second from the game loop and when things change
+  sync() {
+    const p = BB.profile(), want = this.allowed(p);
+    if (!want) { if (this.ws) this.close(); return; }
+    if (!this.ws && !this.retryT && !this.opening) { this.opening = true; this.open(p).finally(() => { this.opening = false; }); }
+    else if (this.joined && this.topic !== 'realtime:world:' + this.place()) this.join(); // walked into another part of the world
+  },
+  async open(p) {
+    const S = this.Sock(); if (!S) return;
+    try { await BB.online.fresh(); } catch (e) { this.later(); return; }
+    if (!this.allowed(p)) return;
+    this.me = p.cloud.id; this.failed = '';
+    let ws; try { ws = new S(this.url()); } catch (e) { this.later(); return; }
+    this.ws = ws;
+    ws.onopen = () => { this.retryN = 0; this.join(); clearInterval(this.hb); this.hb = setInterval(() => this.raw({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++this.ref) }), this.BEAT_MS); };
+    ws.onmessage = (e) => { let m = null; try { m = JSON.parse(e.data); } catch (x) { return; } this.on(m); };
+    ws.onclose = () => { if (this.ws !== ws) return; this.cleanup(); this.later(); };
+    ws.onerror = () => {};
+  },
+  later() { // try again a little later, a bit longer each time
+    clearTimeout(this.retryT); const ms = Math.min(60000, 3000 * 2 ** Math.min(this.retryN++, 5));
+    this.retryT = setTimeout(() => { this.retryT = 0; this.sync(); }, ms);
+  },
+  raw(m) { try { if (this.ws && this.ws.readyState === 1) { this.ws.send(JSON.stringify(m)); return true; } } catch (e) { /* closed */ } return false; },
+  push(event, payload) { return this.raw({ topic: this.topic, event, payload, ref: String(++this.ref), join_ref: this.joinRef }); },
+  join() {
+    if (this.topic && this.joined) this.push('phx_leave', {});
+    this.removeAll(); this.joined = false;
+    this.topic = 'realtime:world:' + this.place(); this.joinRef = String(++this.ref);
+    this.raw({ topic: this.topic, event: 'phx_join', ref: this.joinRef, join_ref: this.joinRef,
+      payload: { config: { broadcast: { self: false, ack: false }, presence: { key: this.me, enabled: true }, private: true }, access_token: BB.online.session?.access_token } });
+  },
+  close() {
+    if (this.joined) this.push('phx_leave', {});
+    const ws = this.ws; this.ws = null;
+    if (ws) { try { ws.close(); } catch (e) { /* already closed */ } }
+    clearTimeout(this.retryT); this.retryT = 0; this.cleanup();
+  },
+  cleanup() { clearInterval(this.hb); this.hb = 0; clearTimeout(this.again); this.again = 0; this.joined = false; this.topic = ''; this.removeAll(); },
+  // ---- messages from the server
+  on(m) {
+    if (!m || typeof m !== 'object') return;
+    if (m.event === 'phx_reply' && m.ref === this.joinRef && m.topic === this.topic) {
+      if (m.payload?.status === 'ok') { this.joined = true; this.push('presence', { type: 'presence', event: 'track', payload: { v: 1 } }); this.lastSend = 0; this.lastLook = 0; }
+      else { this.failed = String(m.payload?.response?.reason || 'refused'); this.close(); this.retryN = 5; this.later(); }
+      return;
+    }
+    if (m.topic !== this.topic) return;
+    if (m.event === 'presence_state') { this.present = new Set(Object.keys(m.payload || {})); this.present.delete(this.me); this.tidy(); return; }
+    if (m.event === 'presence_diff') {
+      for (const k of Object.keys(m.payload?.joins || {})) if (k !== this.me) this.present.add(k);
+      for (const k of Object.keys(m.payload?.leaves || {})) { this.present.delete(k); this.remove(k); }
+      return;
+    }
+    if (m.event === 'broadcast' && m.payload?.event === 'pos') { this.got++; this.heard(m.payload.payload); return; }
+    if (m.event === 'phx_error' || m.event === 'phx_close') { if (this.ws) { this.ws.close(); } }
+  },
+  // ---- a position from another player
+  ID: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+  num(v, lo, hi) { v = Number(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null; },
+  heard(d) {
+    if (!d || typeof d !== 'object' || !this.ID.test(String(d.i)) || d.i === this.me) return;
+    const x = this.num(d.x, -400, 400), z = this.num(d.z, -400, 400), y = this.num(d.y, -20, 60), r = this.num(d.r, -7, 7);
+    if (x === null || z === null) return;
+    let o = this.others.get(d.i);
+    if (!o) { if (this.others.size >= 60) return; o = { id: d.i, buf: [], model: null, look: null, state: 'idle' }; this.others.set(d.i, o); }
+    o.buf.push({ t: performance.now(), x, z, y: y ?? 0, r: r ?? 0 }); if (o.buf.length > 4) o.buf.shift();
+    o.state = d.s === 'r' ? 'run' : d.s === 'w' ? 'walk' : d.s === 'j' ? 'jump' : 'idle'; o.last = performance.now();
+    if (d.l) { const L = this.cleanLook(d.l); if (L && JSON.stringify(L) !== JSON.stringify(o.look)) { o.look = L; this.drop(o); } }
+    // a new id is asked about straight away; one the server did not name is asked about again later (it may just have come online)
+    if (!(d.i in this.names) || (this.names[d.i] === null && Date.now() - this.namesAt >= this.NAMES_MS)) this.askNames();
+  },
+  // the look is only a few small choices; anything else is ignored
+  cleanLook(l) {
+    if (!l || typeof l !== 'object') return null;
+    const a = {}, e = {};
+    for (const k of ['skin', 'hair', 'hairColor', 'shirt', 'pants', 'shoes', 'face']) { const v = Number(l.a?.[k]); if (Number.isInteger(v) && v >= 0 && v < 40) a[k] = v; }
+    const id = (v) => (typeof v === 'string' && /^[a-z0-9_-]{1,24}$/.test(v) ? v : null);
+    for (const k of ['hat', 'back', 'outfit']) e[k] = id(l.e?.[k]);
+    e.colours = {}; for (const k of ['shirt', 'pants', 'shoes', 'hair']) { const v = id(l.e?.colours?.[k]); if (v) e.colours[k] = v; }
+    return { a, e };
+  },
+  // ---- names come only from the server
+  async askNames() {
+    const ids = [...this.others.keys()].slice(0, 60); if (!ids.length) return;
+    const fresh = ids.some((id) => !(id in this.names));
+    // at most every 15 seconds, or every 2 seconds while someone new is waiting for a name
+    if (this.asking || Date.now() - this.namesAt < (fresh ? 2000 : this.NAMES_MS)) { if (fresh && !this.again) this.again = setTimeout(() => { this.again = 0; this.askNames(); }, 2100); return; }
+    this.asking = true; this.namesAt = Date.now();
+    try {
+      const rows = (await BB.online.rpc('bb_world_names', { p_ids: ids })) || [];
+      for (const id of ids) this.names[id] = null; // unknown until the server names them
+      for (const r of rows) if (r && this.ID.test(String(r.child_id))) this.names[r.child_id] = `${String(r.nickname).slice(0, 16)}#${Number(r.tag) || 0}`;
+      for (const o of this.others.values()) if (!this.names[o.id]) this.remove(o.id);
+    } catch (e) { /* try again later */ }
+    this.asking = false;
+  },
+  hidden(name) { const p = BB.profile(), c = p && BB.chat.ensure(p); if (!c || !name) return false; const short = name.split('#')[0]; return c.muted.includes(name) || c.muted.includes(short); },
+  // ---- drawing other players
+  model(o) {
+    const fake = { avatar: { skin: 0, hair: 0, hairColor: 0, shirt: 0, pants: 0, shoes: 0, face: 0, ...(o.look?.a || {}) }, equipped: { hat: null, back: null, pet: null, trail: null, outfit: null, colours: {}, ...(o.look?.e || {}) } };
+    let m; try { m = BB.avatar.build(BB.growth.look(fake), BB.growth.gear(fake)); } catch (e) { m = BB.avatar.build(BB.avatar.colours(fake.avatar), {}); }
+    m.userData.netPlayer = o.id; m.traverse((x) => { if (x.isMesh) x.castShadow = true; });
+    BB.world.nameTag(m, this.names[o.id], '#0f766ee6', 0.72, 2.85);
+    return m;
+  },
+  drop(o) { if (o.model) { BB.world.scene.remove(o.model); o.model = null; } },
+  remove(id) { const o = this.others.get(id); if (o) { this.drop(o); this.others.delete(id); } },
+  removeAll() { for (const id of [...this.others.keys()]) this.remove(id); this.present = new Set(); },
+  tidy() { for (const o of [...this.others.values()]) if (!this.present.has(o.id) && performance.now() - (o.last || 0) > 4000) this.remove(o.id); },
+  shown() { return [...this.others.values()].filter((o) => o.model).length; },
+  // ---- every frame: send our place now and then, move the others smoothly
+  frame(dt, t) {
+    if ((this._s = (this._s || 0) + dt) > 1) { this._s = 0; this.sync(); if (this.joined) this.tidy(); }
+    if (!this.joined) return;
+    const W = BB.world, P = W.player, now = performance.now();
+    if (P) {
+      const q = P.model.position, moving = P.state !== 'idle', pos = [+q.x.toFixed(2), +q.z.toFixed(2)];
+      const moved = !this.lastPos || Math.hypot(pos[0] - this.lastPos[0], pos[1] - this.lastPos[1]) > 0.05 || this.lastState !== P.state;
+      if ((moved && now - this.lastSend >= this.SEND_MS) || now - this.lastSend >= this.IDLE_MS) {
+        const d = { i: this.me, x: pos[0], z: pos[1], y: +q.y.toFixed(2), r: +P.model.rotation.y.toFixed(2), s: { run: 'r', walk: 'w', jump: 'j' }[P.state] || 'i' };
+        if (now - this.lastLook > 8000) { const p = BB.profile(); d.l = { a: { ...(p.avatar || {}) }, e: { hat: p.equipped?.hat || null, back: p.equipped?.back || null, outfit: p.equipped?.outfit || null, colours: { ...(p.equipped?.colours || {}) } } }; this.lastLook = now; }
+        if (this.push('broadcast', { type: 'broadcast', event: 'pos', payload: d })) { this.sent++; this.lastSend = now; this.lastPos = pos; this.lastState = P.state; }
+      }
+    }
+    // show the nearest players the server has named, and move each one between its last two places
+    const me = P ? P.model.position : null, list = [];
+    for (const o of this.others.values()) {
+      const name = this.names[o.id];
+      if (!name || this.hidden(name) || now - (o.last || 0) > this.GONE_MS || !o.buf.length) { this.drop(o); continue; }
+      list.push(o);
+    }
+    if (me) list.sort((a, b) => Math.hypot(a.buf.at(-1).x - me.x, a.buf.at(-1).z - me.z) - Math.hypot(b.buf.at(-1).x - me.x, b.buf.at(-1).z - me.z));
+    list.forEach((o, i) => {
+      if (i >= this.MAX_SHOWN) { this.drop(o); return; }
+      if (!o.model) { o.model = this.model(o); const s = o.buf.at(-1); o.model.position.set(s.x, s.y, s.z); W.scene.add(o.model); }
+      const rt = now - this.DELAY_MS, b = o.buf; let A = b[0], B = b[0];
+      for (let k = 0; k < b.length - 1; k++) if (b[k].t <= rt && b[k + 1].t >= rt) { A = b[k]; B = b[k + 1]; }
+      if (rt >= b.at(-1).t) { A = B = b.at(-1); }
+      const k = B.t > A.t ? Math.min(1, Math.max(0, (rt - A.t) / (B.t - A.t))) : 1;
+      const m = o.model; m.position.set(A.x + (B.x - A.x) * k, A.y + (B.y - A.y) * k, A.z + (B.z - A.z) * k);
+      let dr = B.r - A.r; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); m.rotation.y = A.r + dr * k;
+      const still = A === B || k >= 1; BB.avatar.animate(m, still && o.state !== 'jump' ? 'idle' : o.state, t + i);
+    });
+  },
+  // a fresh sign-in token for the open channel (sent before the old one runs out)
+  async refresh() { if (!this.joined) return; try { await BB.online.fresh(); this.push('access_token', { access_token: BB.online.session.access_token }); } catch (e) { /* the next join uses a new one */ } },
+  bind() { setInterval(() => this.refresh(), 10 * 60 * 1000); if (typeof addEventListener === 'function') addEventListener('pagehide', () => this.close()); },
+};
+
 // ---- guard.js ----
 /* BrainBlox M37: the parents' password.
    Only a salted, slow hash is kept on the device (PBKDF2 with SHA-256, 120,000 rounds, 16 random bytes of salt).
@@ -5011,7 +5507,8 @@ BB.parent = {
     const away = O.notHere().map((k) => `<li>${BB.esc(k.nickname)}#${k.tag} <button class="btn sm" data-olpull="${BB.esc(k.id)}">Bring to this device</button></li>`).join('');
     return `${head}${err}<p id="ol-state">Signed in${O.session.email ? ' as <b>' + BB.esc(O.session.email) + '</b>' : ''}.</p>
       <ul id="ol-kids">${rows}</ul>${away ? `<h3>Online, not on this device</h3><ul id="ol-away">${away}</ul>` : ''}
-      ${kid ? `<label class="ck"><input type="checkbox" id="ol-show" ${kid.show_on_leaderboard !== false ? 'checked' : ''}> Show ${BB.esc(p.nickname)} on the leaderboard for other families</label>` : ''}
+      ${kid ? `<label class="ck"><input type="checkbox" id="ol-show" ${kid.show_on_leaderboard !== false ? 'checked' : ''}> Show ${BB.esc(p.nickname)} on the leaderboard for other families</label>
+      <label class="ck"><input type="checkbox" id="ol-world" ${p.settings?.world !== false ? 'checked' : ''}> Play ${BB.esc(p.nickname)} in the shared world: other online players see ${BB.esc(p.nickname)}'s nickname#number and avatar walking in the game, and ${BB.esc(p.nickname)} sees theirs. Only a place in the game is shared, never a real place.</label>` : ''}
       <p class="small">Online, each player keeps only a nickname with a number, school year, pet name, look, game numbers and the saved game. Chat messages are kept 7 days. The server checks nicknames and chat again.</p>
       <p class="small" id="ol-msg" role="status"></p>
       <div class="row wrap"><button class="btn" id="ol-sync">Save online now</button><button class="btn ghost" id="ol-out">Sign out</button><button class="btn danger" id="ol-del">Delete our online data</button></div>${this.privacyLink('ol-privacy')}</section>`;
@@ -5030,6 +5527,7 @@ BB.parent = {
       try { await O.deleteAll(); this.render(); } catch (e) { b.disabled = false; msg('Could not delete just now: ' + String(e.message || e).slice(0, 80)); }
     });
     const show = BB.$('#ol-show'); if (show) show.onchange = () => O.setKid(p, 'show_on_leaderboard', show.checked).then(() => msg('Saved.'), () => msg('Could not save just now.'));
+    const wd = BB.$('#ol-world'); if (wd) wd.onchange = () => { p.settings = p.settings || {}; p.settings.world = wd.checked; BB.store.save(); BB.net?.sync(); O.setKid(p, 'show_in_world', wd.checked).then(() => msg('Saved.'), () => msg('Saved on this device. The server will be told next time.')); };
     BB.$$('[data-ollink]').forEach((b) => (b.onclick = async () => { const x = BB.store.data.profiles[b.dataset.ollink]; b.disabled = true; msg('Copying…'); try { const r = await O.link(x); if (!r.ok) { msg(r.reason); b.disabled = false; return; } O.attach(); this.render(); } catch (e) { b.disabled = false; msg('Could not copy just now: ' + String(e.message || e).slice(0, 80)); } }));
     BB.$$('[data-olpull]').forEach((b) => (b.onclick = async () => { const k = (O.kids || []).find((y) => y.id === b.dataset.olpull); b.disabled = true; try { const r = await O.pull(k); if (!r.ok) { msg(r.reason); b.disabled = false; return; } this.render(); } catch (e) { b.disabled = false; msg('Could not bring it here just now.'); } }));
   },
@@ -5138,7 +5636,7 @@ BB.parent = {
     BB.$('#pset').onsubmit = (e) => {
       e.preventDefault();
       const num = (id, a, b, d) => { const v = parseInt(BB.$(id).value, 10); return Number.isFinite(v) ? BB.clamp(v, a, b) : d; };
-      st.dailyTarget = num('#s-target', 5, 100, 15); st.screenLimit = num('#s-limit', 0, 240, 40); st.breakEvery = num('#s-break', 0, 120, 20);
+      st.dailyTarget = num('#s-target', 5, 100, 15); st.screenLimit = num('#s-limit', 0, 240, 0); st.breakEvery = num('#s-break', 0, 120, 0);
       st.country = BB.COUNTRIES[BB.$('#s-country').value] ? BB.$('#s-country').value : 'BN';
       { const y = parseInt(BB.$('#s-year').value, 10); st.schoolYear = Number.isFinite(y) ? BB.clamp(y, 0, 6) : 3; } st.difficulty = BB.$('#s-diff').value; st.rewardText = BB.$('#s-reward').value.slice(0, 60); st.rewardGoal = num('#s-goal', 5, 2000, 50); st.readAloud = BB.$('#s-read').checked;
       st.topicsOff = BB.$$('[data-topic]').filter((c) => !c.checked).map((c) => c.dataset.topic);
@@ -5213,16 +5711,32 @@ ${w.practise.length ? `<h2>Questions to look at together</h2><ol>${w.practise.ma
     BB.$('#copy').onclick = async () => { try { await navigator.clipboard.writeText(data); BB.$('#copy').textContent = 'Copied'; } catch (e) { BB.$('#extext').select(); } };
   },
   confirmDelete(p) {
-    const box = BB.$('#exbox');
-    box.innerHTML = `<div class="warnbox"><p>Delete <b>${BB.esc(p.nickname)}</b> and all their progress from this device? This cannot be undone. Type DELETE to confirm.</p><input id="delc" autocomplete="off"><div class="row"><button class="btn danger" id="dely">Delete forever</button><button class="btn ghost" id="deln">Keep</button></div></div>`;
+    const box = BB.$('#exbox'), O = BB.online, cloud = !!(p.cloud && p.cloud.id);
+    const where = cloud ? ' from this device and from the BrainBlox server (their online copy, scores and chat messages)' : ' from this device';
+    box.innerHTML = `<div class="warnbox"><p>Delete <b>${BB.esc(p.nickname)}</b> and all their progress${where}? This cannot be undone. Type DELETE to confirm.</p><input id="delc" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE" aria-label="Type DELETE to confirm"><p class="small" id="delmsg" role="status"></p><div class="row"><button class="btn danger" id="dely">Delete forever</button><button class="btn ghost" id="deln">Keep</button></div></div>`;
+    box.scrollIntoView?.({ block: 'nearest' });
     BB.$('#deln').onclick = () => (box.innerHTML = '');
-    BB.$('#dely').onclick = () => {
-      if (BB.$('#delc').value.trim() !== 'DELETE') return;
+    const say = (t) => { const m = BB.$('#delmsg'); if (m) m.textContent = t; };
+    BB.$('#delc').onkeydown = (e) => { if (e.key === 'Enter') BB.$('#dely').click(); };
+    BB.$('#dely').onclick = async () => {
+      // M46: phones often type "Delete" or add a space, so any capitals count; a wrong word now says so instead of doing nothing
+      if (BB.$('#delc').value.trim().toUpperCase() !== 'DELETE') { say('Please type the word DELETE in the box first.'); BB.$('#delc').focus(); return; }
+      BB.$('#dely').disabled = true;
+      let note = '';
+      if (cloud) {
+        if (O?.ready()) {
+          say('Deleting the online copy…');
+          try { await O.api(`/rest/v1/children?id=eq.${encodeURIComponent(p.cloud.id)}`, { method: 'DELETE' }); O.kids = (O.kids || []).filter((k) => k.id !== p.cloud.id); note = `${p.nickname} was deleted from this device and from the server.`; }
+          catch (e) { BB.$('#dely').disabled = false; say('The server could not be reached, so nothing was deleted. Please check the internet and try again.'); return; }
+        } else note = `${p.nickname} was deleted from this device. Their online copy is still on the server: sign in above with Google and delete the whole online account, or email brainbloxbn@gmail.com.`;
+      }
+      if (BB.profile()?.id === p.id) BB.net?.close?.();
       delete BB.store.data.profiles[p.id];
       if (BB.store.data.activeId === p.id) BB.store.data.activeId = null;
       BB.store.save();
-      if (BB.ui.screen === 'game' && !BB.profile()) { this.close(); BB.ui.show('welcome'); return; }
+      if (BB.ui.screen === 'game' && !BB.profile()) { this.close(); BB.ui.show('welcome'); if (note) BB.ui.toast?.(note, 6000); return; }
       this.show();
+      if (note) { const pm = BB.$('#ol-msg') || BB.$('#exbox'); if (pm) pm.textContent = note; BB.ui.toast?.(note, 6000); }
     };
   },
 };
@@ -5233,7 +5747,7 @@ BB.main = {
   session: { id: null, start: 0, q: 0, c: 0, ms: 0, missions: 0 }, sinceBreak: 0,
   boot() {
     BB.store.load();
-    BB.online?.bind?.();
+    BB.online?.bind?.(); BB.net?.bind?.();
     let ok = true;
     try { BB.world.init(BB.$('#world')); } catch (e) { ok = false; console.error(e); }
     if (!ok) { BB.$('#screens').innerHTML = '<div class="screen"><div class="panel"><h2>3D is not available</h2><p>This browser could not start WebGL, which BrainBlox needs for its 3D world. Please try Chrome or Edge, and make sure hardware acceleration is switched on.</p></div></div>'; return; }
@@ -5266,7 +5780,7 @@ BB.main = {
     if (isNew) {
       BB.ui.modal(`<div class="npc-head"><span class="blox-mini">${BB.BLOX_SVG}</span><div><b>Blox</b><small>${ms ? 'Rakan belajar anda' : 'Your learning buddy'}</small></div></div>
         <h2>${ms ? `Selamat datang ke Kerajaan Nombor, ${BB.esc(p.nickname)}!` : `Welcome to Number Kingdom, ${BB.esc(p.nickname)}!`}</h2>
-        <p>${ms ? 'Saya Blox. Jalan dengan kayu bedik (atau W A S D, tahan Shift untuk berlari; dua jari atau roda tetikus untuk zum), dan tekan Cakap apabila dekat dengan seseorang. Cari tanda ! untuk misi. Siapkan misi pertama untuk mendapat telur haiwan!' : "I'm Blox. Move with the joystick (or W A S D / arrow keys, hold Shift to run; pinch with two fingers or use the mouse wheel to zoom) and press Talk when you're near someone. Look for the ! signs to find missions. Finish your first mission to get a pet egg!"}</p>
+        <p>${ms ? 'Saya Blox. Jalan dengan kayu bedik (atau W A S D untuk berlari; dua jari atau roda tetikus untuk zum), dan tekan Cakap apabila dekat dengan seseorang. Cari tanda ! untuk misi. Siapkan misi pertama untuk mendapat telur haiwan!' : "I'm Blox. Move with the joystick (or W A S D / arrow keys to run; pinch with two fingers or use the mouse wheel to zoom) and press Talk when you're near someone. Look for the ! signs to find missions. Finish your first mission to get a pet egg!"}</p>
         <p class="small">${BB.L({ en: 'Start with Mira at the tamu, to the left of the fountain.', ms: 'Mula dengan Mira di tamu, di sebelah kiri air pancut.', MY: { en: 'Start with Mira at the market, to the left of the fountain.', ms: 'Mula dengan Mira di pasar, di sebelah kiri air pancut.' } })}</p><button class="btn primary big" id="ok">${BB.t('start')}</button>`, 'dialog');
       BB.$('#ok').onclick = () => BB.ui.close();
     } else if (returning) {
