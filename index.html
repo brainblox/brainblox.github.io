@@ -447,7 +447,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 // ---- core.js ----
 /* BrainBlox core: namespace, helpers, events, storage. */
 const BB = (window.BB = window.BB || {});
-BB.VERSION = '0.26.0';
+BB.VERSION = '0.26.1';
+BB.PRIVACY_URL = 'https://brainblox.github.io/privacy.html';
 BB.$ = (s, r = document) => r.querySelector(s);
 // M36: true while the key goes to a text box (name, parents' password, chat), so game keys leave it alone
 BB.typing = (e) => { const t = e && e.target; if (!t || !t.tagName) return false; return /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || !!t.isContentEditable; };
@@ -4998,12 +4999,13 @@ BB.parent = {
   },
   // M40: chat controls for one child. Off unless switched on here; history includes blocked attempts.
   // M41: online play for this family (sign-in is the parent's, children never have accounts)
+  privacyLink(id) { return `<p class="small"><a id="${id}" class="plink" href="${BB.PRIVACY_URL}" target="_blank" rel="noopener">Privacy policy for parents</a></p>`; },
   onlineHtml(p) {
     const O = BB.online; if (!O) return '';
     const head = '<section class="pcard" id="ponline"><h2>Online play</h2>';
     const err = O.err ? `<p class="pnote" id="ol-err">${BB.esc(O.err)}</p>` : '';
-    if (!O.hostOk()) return `${head}<p id="ol-state">Not signed in.</p><p class="small">Online play (the leaderboard with other families, who is online, and chat) needs a parent to sign in with Google. Sign-in works in Chrome, or the installed web app, at <b>brainblox.github.io</b>. It does not work inside the Claude app. The game works fully without it.</p></section>`;
-    if (!O.ready()) return `${head}${err}<p id="ol-state">${O.status === 'error' ? 'Signed in, but the online service could not be reached just now.' : 'Not signed in.'}</p><p class="small">Sign in with your own Google account. Children never sign in and never get an account. While BrainBlox is being tested, only Google accounts the founder has invited can sign in. The game saves first, then opens Google's page and comes back here.</p><div class="row wrap"><button class="btn primary" id="ol-signin">Sign in with Google</button>${O.session ? '<button class="btn ghost" id="ol-out">Sign out</button>' : ''}</div></section>`;
+    if (!O.hostOk()) return `${head}<p id="ol-state">Not signed in.</p><p class="small">Online play (the leaderboard with other families, who is online, and chat) needs a parent to sign in with Google. Sign-in works in Chrome, or the installed web app, at <b>brainblox.github.io</b>. It does not work inside the Claude app. The game works fully without it.</p>${this.privacyLink('ol-privacy')}</section>`;
+    if (!O.ready()) return `${head}${err}<p id="ol-state">${O.status === 'error' ? 'Signed in, but the online service could not be reached just now.' : 'Not signed in.'}</p><p class="small">Sign in with your own Google account. Children never sign in and never get an account. While BrainBlox is being tested, only Google accounts the founder has invited can sign in. The game saves first, then opens Google's page and comes back here.</p><div class="row wrap"><button class="btn primary" id="ol-signin">Sign in with Google</button>${O.session ? '<button class="btn ghost" id="ol-out">Sign out</button>' : ''}</div><p class="small">By signing in and copying a player online, you agree to the privacy policy.</p>${this.privacyLink('ol-privacy')}</section>`;
     const kid = p.cloud && (O.kids || []).find((k) => k.id === p.cloud.id);
     const rows = O.local().map((x) => { const k = x.cloud && (O.kids || []).find((y) => y.id === x.cloud.id); return `<li>${BB.esc(x.nickname)}: ${k ? `online as <b>${BB.esc(k.nickname)}#${k.tag}</b>` : `on this device only <button class="btn sm" data-ollink="${BB.esc(x.id)}">Copy online</button>`}</li>`; }).join('');
     const away = O.notHere().map((k) => `<li>${BB.esc(k.nickname)}#${k.tag} <button class="btn sm" data-olpull="${BB.esc(k.id)}">Bring to this device</button></li>`).join('');
@@ -5012,7 +5014,7 @@ BB.parent = {
       ${kid ? `<label class="ck"><input type="checkbox" id="ol-show" ${kid.show_on_leaderboard !== false ? 'checked' : ''}> Show ${BB.esc(p.nickname)} on the leaderboard for other families</label>` : ''}
       <p class="small">Online, each player keeps only a nickname with a number, school year, pet name, look, game numbers and the saved game. Chat messages are kept 7 days. The server checks nicknames and chat again.</p>
       <p class="small" id="ol-msg" role="status"></p>
-      <div class="row wrap"><button class="btn" id="ol-sync">Save online now</button><button class="btn ghost" id="ol-out">Sign out</button><button class="btn danger" id="ol-del">Delete our online data</button></div></section>`;
+      <div class="row wrap"><button class="btn" id="ol-sync">Save online now</button><button class="btn ghost" id="ol-out">Sign out</button><button class="btn danger" id="ol-del">Delete our online data</button></div>${this.privacyLink('ol-privacy')}</section>`;
   },
   bindOnline(p) {
     const O = BB.online; if (!O) return;
@@ -5123,7 +5125,7 @@ BB.parent = {
       ${(() => { const g = BB.store.data.parentPw || {}, rs = g.resets || []; return `<section class="pcard" id="pwcard"><h2>Parents' password</h2><p class="small">Every parent-only screen asks for it: this page, settings, screen time and chat. Only a scrambled copy (a salted hash) is kept on this device.${g.setAt ? ' Set on ' + new Date(g.setAt).toLocaleDateString() + '.' : ''}</p>${rs.length ? `<p class="pnote" id="pwreset-note"><b>The password was reset without the recovery code on ${rs.map((t) => new Date(t).toLocaleString()).join(', ')}.</b> Chat was switched off for every player at that time. If this was not you, check the settings below.</p>` : ''}<button class="btn" id="pw-change">Change password</button></section>`; })()}
       ${this.onlineHtml(p)}
       ${this.chatHtml(p)}
-      <section class="pcard"><h2>Data and privacy</h2><p class="small">Progress is stored in this browser${BB.store.cloudOk ? ' and in your private Claude page storage' : ''}. Nothing is sent to anyone else. Profiles use nicknames only. No ads or tracking. Chat stays off unless you switch it on below, and needs online play, which is not available yet.</p>
+      <section class="pcard" id="pprivacy"><h2>Data and privacy</h2><p class="small">Progress is stored in this browser${BB.store.cloudOk ? ' and in your private Claude page storage' : ''}. Only players a parent copies online (after signing in above) are kept online, as the privacy policy explains. Profiles use nicknames only. No ads or tracking. Chat stays off unless you switch it on.</p>${this.privacyLink('privacy-link')}
         <div class="row wrap"><button class="btn" id="ex-csv">Export answers (CSV)</button><button class="btn" id="ex-json">Export everything (JSON)</button><button class="btn" id="weekly">Weekly report</button><button class="btn" id="report">Printable report</button><button class="btn danger" id="del">Delete this profile</button></div>
         <div id="exbox"></div></section>
       <footer class="small">BrainBlox v${BB.VERSION} prototype. Question bank: ${BB.QUESTIONS.length} questions (${BB.learn.years().map((y) => 'Year ' + y + ' maths: ' + BB.QUESTIONS.filter((q) => q.year === y && q.subject === 'Mathematics').length).join(', ')}), ${BB.QUESTIONS.filter((q) => q.subject === 'English').length} English reading and word questions, ${BB.QUESTIONS.filter((q) => q.subject === 'Science').length} science questions (Years 1 to 6), ${BB.QUESTIONS.filter((q) => !['Mathematics', 'English', 'Science'].includes(q.subject)).length} island questions (Bahasa Melayu, Money skills, Logic, Coding, General knowledge), answers auto-checked, English and Bahasa Melayu; curriculum links await teacher review.</footer></div>`;
