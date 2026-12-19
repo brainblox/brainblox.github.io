@@ -437,6 +437,9 @@ button.link{background:none;border:0;color:#2563eb;text-decoration:underline;fon
 @media (orientation:landscape) and (max-height:520px){#joy{width:132px;height:132px;left:14px;bottom:calc(10px + env(safe-area-inset-bottom))}#joy i{left:calc(50% - 29px);top:calc(50% - 29px);width:58px;height:58px}}
 @media (orientation:landscape) and (max-height:340px){#joy{width:112px;height:112px;bottom:8px}#joy i{left:calc(50% - 25px);top:calc(50% - 25px);width:50px;height:50px}}
 @media (orientation:portrait) and (max-width:600px){#joyzone{width:45vw;height:calc(176px + env(safe-area-inset-bottom))}}
+.promise{margin:6px auto 0;max-width:560px;text-align:center}.promise .fine{margin:2px 0}.promise .plink{color:#fff;text-decoration:underline}.ptags{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:4px 0}.ptags span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px;white-space:nowrap}
+@media (orientation:landscape) and (max-height:520px){.ptags span{font-size:11px;padding:2px 7px}.promise{margin-top:2px}}
+.pmade{margin:2px 0;color:#fde68a;font-weight:900;font-size:14px;letter-spacing:.2px}@media (orientation:landscape) and (max-height:520px){.pmade{font-size:12px;margin:0}}
 </style>
 </head>
 <body>
@@ -473,7 +476,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 // ---- core.js ----
 /* BrainBlox core: namespace, helpers, events, storage. */
 const BB = (window.BB = window.BB || {});
-BB.VERSION = '0.29.0';
+BB.VERSION = '1.0.0';
 BB.PRIVACY_URL = 'https://brainblox.github.io/privacy.html';
 BB.$ = (s, r = document) => r.querySelector(s);
 // M36: true while the key goes to a text box (name, parents' password, chat), so game keys leave it alone
@@ -3429,9 +3432,18 @@ BB.ui = {
       <div class="row"><button class="btn ghost" id="go-parent">${BB.t('parents')}</button>
       <button class="btn ghost" id="lang">${BB.store.data.lang === 'ms' ? 'English' : 'Bahasa Melayu'}</button></div>
       ${BB.online && !BB.online.session && !BB.online.gateOn?.() ? `<p class="fine" id="ol-hint">${BB.store.data.lang === 'ms' ? 'Main dalam talian bersama keluarga lain: ibu bapa log masuk dengan Google di ruang Ibu Bapa.' : 'Online play with other families: a parent signs in with Google in the Parents area.'}</p>` : ''}
-      <p class="fine" id="save-where">v${BB.VERSION} prototype · ${this.saveWhere()}</p></div>`;
+      ${this.promiseHtml()}
+      <p class="fine" id="save-where">v${BB.VERSION} ${BB.store.data.lang === 'ms' ? 'rasmi' : 'live'} · ${this.saveWhere()}</p></div>`;
   },
   // M51: with the sign-in gate on (web app only), Play shows once a parent has signed in with Google
+  // 1.0.0: the family promise on the title screen. Every line is true of the game as built: there is no real money
+  // anywhere (BrainCoins are only earned by learning), no ads, no random prize boxes and no subscription.
+  promiseHtml() {
+    const ms = BB.store.data.lang === 'ms';
+    const tags = ms ? ['Percuma untuk dimainkan', 'Tiada iklan', 'Tiada bayar untuk menang', 'Tiada langganan atau pembelian'] : ['Free to play', 'No ads', 'No pay-to-win', 'No subscriptions or purchases'];
+    return `<div class="promise" id="promise"><p class="pmade" id="promise-made">${ms ? 'Permainan pendidikan buatan Brunei' : 'A Brunei-made educational game'}</p><p class="ptags">${tags.map((t) => `<span>${t}</span>`).join('')}</p>
+      <p class="fine">${ms ? 'Syiling diperoleh dengan belajar, tidak pernah dibeli. Kami menghormati privasi keluarga anda.' : "Coins are earned by learning, never bought. We respect your family's privacy."} <a class="plink" id="promise-privacy" href="${BB.PRIVACY_URL}" target="_blank" rel="noopener">${ms ? 'Dasar privasi' : 'Privacy policy'}</a></p></div>`;
+  },
   // where progress is kept, for the welcome screen footer (M55: says that a parent's Google sign-in carries it to other devices)
   saveWhere() {
     const ms = BB.store.data.lang === 'ms', on = !!BB.online?.session;
@@ -3980,18 +3992,16 @@ Object.assign(BB.ui, {
     BB.$('#ok').onclick = () => this.close();
   },
   // M41: just back from the parent's Google sign-in
-  onlineIn(list) {
-    const n = (list || []).length;
-    if (!n) { this.toast?.('Signed in. Online play is on.'); return; }
-    this.modal(`<h2>Signed in</h2><p>Copy ${n === 1 ? 'the player' : 'the ' + n + ' players'} on this device online (${list.map((p) => BB.esc(p.nickname)).join(', ')})? Then they appear on the leaderboard for other families, and chat can be switched on in the parents' area. Nicknames only.</p><p class="small" id="ol-msg" role="status"></p>
-      <div class="row"><button class="btn primary" id="ol-copy">Copy online</button><button class="btn ghost" id="ok">Not now</button></div>`, 'dialog closable');
+  onlineIn(info) {
+    const linked = (info && info.linked) || [], left = (info && info.left) || (Array.isArray(info) ? info : []);
+    const done = linked.filter((x) => x.ok), failed = linked.filter((x) => !x.ok);
+    if (!done.length && !failed.length && !left.length) { this.toast?.('Signed in. Online play is on.'); return; }
+    this.modal(`<h2>Signed in</h2><p>Online play is on. While you stay signed in, every player on this device is online by itself, with nickname#number only, and their progress follows them to your other signed-in devices.</p>
+      <p class="small" id="ol-msg">${[...done.map((x) => `${BB.esc(x.p.nickname)}: online as ${BB.esc(x.p.nickname)}#${x.tag}`), ...failed.map((x) => `${BB.esc(x.p.nickname)}: ${BB.esc(x.reason)}`)].join('<br>')}</p>
+      ${left.length ? `<p class="small">${left.map((p) => BB.esc(p.nickname)).join(', ')} could not go online. You can change the nickname in the Parents area and try Copy online there.</p><button class="btn" id="ol-copy">Try again</button>` : ''}
+      <div class="row"><button class="btn primary" id="ok">OK</button></div>`, 'dialog closable');
     BB.$('#ok').onclick = () => this.close();
-    BB.$('#ol-copy').onclick = async () => {
-      BB.$('#ol-copy').disabled = true; BB.$('#ol-msg').textContent = 'Copying…';
-      const out = await BB.online.linkAll();
-      BB.$('#ol-msg').innerHTML = out.map((x) => `${BB.esc(x.p.nickname)}: ${x.ok ? 'online as ' + BB.esc(x.p.nickname) + '#' + x.tag : BB.esc(x.reason)}`).join('<br>');
-      BB.$('#ok').textContent = BB.t('close');
-    };
+    const again = BB.$('#ol-copy'); if (again) again.onclick = async () => { again.disabled = true; const out = await BB.online.linkAll(); BB.$('#ol-msg').innerHTML = out.map((x) => `${BB.esc(x.p.nickname)}: ${x.ok ? 'online as ' + BB.esc(x.p.nickname) + '#' + x.tag : BB.esc(x.reason)}`).join('<br>'); };
   },
   badges(page = 0) {
     const p = BB.profile(), ms = BB.store.data.lang === 'ms', G = BB.growth, pages = G.pages();
@@ -4823,7 +4833,8 @@ BB.online = {
     if (justIn) { try { const got = await this.bringAll(); if (got.length) BB.ui?.toast?.(BB.store.data.lang === 'ms' ? `${got.length} pemain dibawa ke peranti ini.` : `${got.length} player${got.length === 1 ? '' : 's'} brought to this device.`, 4200); } catch (e) { /* the parent can still use Bring to this device */ } }
     if (BB.ui?.screen === 'welcome' || BB.ui?.screen === 'profiles') BB.ui.show(BB.ui.screen);
     if (justIn) { this.setMode('google'); try { const sw = await this.afterSwitch(); if (sw && sw.length) { const ok = sw.filter((x) => x.ok).length; if (ok) BB.ui?.toast?.(BB.store.data.lang === 'ms' ? `${ok} pemain kini dalam talian, dengan kemajuan mereka.` : `${ok} player${ok === 1 ? ' is' : 's are'} now online, with ${ok === 1 ? 'its' : 'their'} progress.`, 4200); } } catch (e) { /* Copy online still works */ } }
-    if (justIn) BB.events.emit('onlinein', this.unlinked());
+    let linked = []; try { linked = await this.autoLink(); } catch (e) { /* Copy online in the Parents area still works */ }
+    if (justIn) BB.events.emit('onlinein', { linked, left: this.unlinked() });
     BB.ui?.hud?.();
   },
   // ---- children online
@@ -4836,8 +4847,24 @@ BB.online = {
     const R = { characters: 'Nicknames need 2 to 16 letters or numbers and must start with a letter.', rude: 'That nickname is not allowed. Please choose another.', adult: 'That nickname is not allowed. Please choose another.', unsafe: 'That nickname is not allowed. Please choose another.', number: 'Nicknames cannot have long numbers.', handle: 'Nicknames cannot look like a social media name.', contact: 'Nicknames cannot mention other apps.', address: 'Nicknames cannot include a place or address.', link: 'Nicknames cannot include a link.', email: 'Nicknames cannot include an email.' };
     return R[r] || 'The server did not accept that name (' + String(r || 'unknown') + ').';
   },
+  // 1.0.0 fix: while a parent is signed in on this device, every player here goes online by itself: on sign-in, on page
+  // load, when a player is created and when one is opened. Before this, a player made after signing in stayed on the
+  // device until someone tapped Copy online, so families signed in on two phones never saw each other.
+  AUTO: true, linking: {},
+  async autoLink() {
+    if (!this.AUTO || !this.ready() || this.mode() === 'local') return [];
+    const out = [];
+    for (const p of this.unlinked()) {
+      if (this.linking[p.id]) { out.push({ p, ...(await this.linking[p.id]) }); continue; }
+      const run = this.link(p).catch((e) => ({ ok: false, reason: String(e.message || e) })).finally(() => { delete this.linking[p.id]; });
+      this.linking[p.id] = run; out.push({ p, ...(await run) });
+    }
+    if (out.some((x) => x.ok)) { this.attach(); BB.net?.sync?.(); BB.ui?.hud?.(); }
+    return out;
+  },
   async link(p) {
     if (!this.ready()) return { ok: false, reason: 'Sign in first.' };
+    if (p.cloud && p.cloud.id && (this.kids || []).some((k) => k.id === p.cloud.id)) return { ok: true, tag: p.cloud.tag };
     const chk = await this.rpc('bb_check_name', { p_name: p.nickname });
     if (chk && chk.ok === false) return { ok: false, reason: this.reason(chk.reason) };
     let pet = (p.pet && p.pet.name) || null;
@@ -5006,7 +5033,7 @@ BB.online = {
   },
   stop() { clearInterval(this.timer); this.timer = 0; },
   // When a player starts: point chat at them and say hello to the server.
-  entered() { if (!this.ready()) return; this.attach(); this.ticks = 0; this.beat(); BB.ui?.hud?.(); },
+  entered() { if (!this.ready()) return; this.attach(); this.ticks = 0; this.beat(); BB.ui?.hud?.(); const p = BB.profile(); if (p && !this.linked(p)) this.autoLink().then((r) => { const bad = r.find((x) => x.p === p && !x.ok); if (bad) BB.ui?.toast?.(`${p.nickname}: ${bad.reason}`, 5000); else if (r.some((x) => x.p === p && x.ok)) { this.beat(); BB.ui?.toast?.(BB.store.data.lang === 'ms' ? `${p.nickname} kini dalam talian.` : `${p.nickname} is now online.`, 3000); } }).catch(() => {}); },
   bind() {
     BB.events.on('saved', () => { const p = BB.profile(); if (this.linked(p)) this.push(p).catch(() => {}); });
     if (typeof addEventListener === 'function') addEventListener('pagehide', () => { if (!this.ready()) return; this.beat(true); const p = BB.profile(); if (this.linked(p)) { this.markOne(p); if (p.sync.v !== p.cloud.base) this.upload(p, true).catch(() => {}); } });
@@ -5557,7 +5584,7 @@ BB.parent = {
       <section class="pcard" id="pprivacy"><h2>Data and privacy</h2><p class="small">Progress is stored in this browser${BB.store.cloudOk ? ' and in your private Claude page storage' : ''}. Only players a parent copies online (after signing in above) are kept online, as the privacy policy explains. Profiles use nicknames only. No ads or tracking. Chat stays off unless you switch it on.</p>${this.privacyLink('privacy-link')}
         <div class="row wrap"><button class="btn" id="ex-csv">Export answers (CSV)</button><button class="btn" id="ex-json">Export everything (JSON)</button><button class="btn" id="weekly">Weekly report</button><button class="btn" id="report">Printable report</button><button class="btn danger" id="del">Delete this profile</button></div>
         <div id="exbox"></div></section>
-      <footer class="small">BrainBlox v${BB.VERSION} prototype. Question bank: ${BB.QUESTIONS.length} questions (${BB.learn.years().map((y) => 'Year ' + y + ' maths: ' + BB.QUESTIONS.filter((q) => q.year === y && q.subject === 'Mathematics').length).join(', ')}), ${BB.QUESTIONS.filter((q) => q.subject === 'English').length} English reading and word questions, ${BB.QUESTIONS.filter((q) => q.subject === 'Science').length} science questions (Years 1 to 6), ${BB.QUESTIONS.filter((q) => !['Mathematics', 'English', 'Science'].includes(q.subject)).length} island questions (Bahasa Melayu, Money skills, Logic, Coding, General knowledge), answers auto-checked, English and Bahasa Melayu; curriculum links await teacher review.</footer></div>`;
+      <footer class="small">BrainBlox v${BB.VERSION}. Question bank: ${BB.QUESTIONS.length} questions (${BB.learn.years().map((y) => 'Year ' + y + ' maths: ' + BB.QUESTIONS.filter((q) => q.year === y && q.subject === 'Mathematics').length).join(', ')}), ${BB.QUESTIONS.filter((q) => q.subject === 'English').length} English reading and word questions, ${BB.QUESTIONS.filter((q) => q.subject === 'Science').length} science questions (Years 1 to 6), ${BB.QUESTIONS.filter((q) => !['Mathematics', 'English', 'Science'].includes(q.subject)).length} island questions (Bahasa Melayu, Money skills, Logic, Coding, General knowledge), answers auto-checked, English and Bahasa Melayu; curriculum links await teacher review.</footer></div>`;
     BB.$('#px').onclick = () => this.close();
     BB.$('#chat-toggle').onclick = () => { const c = BB.chat.ensure(p); c.on = !c.on; BB.store.save(); BB.online?.setKid?.(p, 'chat_enabled', c.on).catch(() => {}); BB.ui.hud?.(); this.render(); };
     this.bindOnline(p);
