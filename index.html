@@ -442,6 +442,19 @@ button.link{background:none;border:0;color:#2563eb;text-decoration:underline;fon
 .pmade{margin:2px 0;color:#fde68a;font-weight:900;font-size:14px;letter-spacing:.2px}@media (orientation:landscape) and (max-height:520px){.pmade{font-size:12px;margin:0}}
 .act.emote{font-size:30px;line-height:1}.emote-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.emote-b{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;background:#f1f5f9;border:2px solid #e2e8f0;font-weight:800;color:var(--navy)}.emote-b .ee{font-size:30px;line-height:1.1}.emote-b small{font-size:11px}
 @media (orientation:landscape) and (max-height:520px){.act.emote{font-size:24px}}
+
+/* 1.2.0 profile card: tap a character */
+.pcard-m .card { max-width: 560px; }
+.pc-wrap { display: flex; gap: 14px; align-items: stretch; flex-wrap: wrap; }
+.pcv { width: 180px; height: 220px; flex: 0 0 180px; border-radius: 16px; background: linear-gradient(180deg, #dbeafe, #ede9fe); }
+.pc-info { flex: 1 1 220px; min-width: 200px; }
+.pc-lv { font-weight: 800; color: #1d4ed8; margin: 2px 0 8px; font-size: 1.1em; }
+.pc-stats { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.pc-stats li { display: flex; align-items: center; gap: 8px; background: #f1f5f9; border-radius: 10px; padding: 6px 10px; }
+.pc-stats li b { margin-left: auto; }
+.pc-i { width: 1.4em; text-align: center; }
+.pc-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 1.4em; }
+@media (max-height: 460px) { .pcv { width: 140px; height: 170px; flex-basis: 140px; } .pc-stats li { padding: 3px 8px; } }
 </style>
 </head>
 <body>
@@ -478,7 +491,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 // ---- core.js ----
 /* BrainBlox core: namespace, helpers, events, storage. */
 const BB = (window.BB = window.BB || {});
-BB.VERSION = '1.1.0';
+BB.VERSION = '1.2.0';
 BB.PRIVACY_URL = 'https://brainblox.github.io/privacy.html';
 BB.$ = (s, r = document) => r.querySelector(s);
 // M36: true while the key goes to a text box (name, parents' password, chat), so game keys leave it alone
@@ -2193,6 +2206,13 @@ BB.world = {
     const k = model.scale.x || 1, s = this.spriteOf(String(text), bg, '#ffffff', size / k); s.position.set(0, height / k, 0); s.userData.isNameTag = true; s.renderOrder = 5;
     model.add(s); model.userData.nameTag = s; return s;
   },
+  // 1.2.0: "Lv 3 StarFox" above the player; redrawn when the level changes
+  tagText(p) { return p ? `Lv ${BB.rewards.levelInfo(p.xp).level} ${p.nickname}` : null; },
+  tagMe(p, force) {
+    if (!this.player || !p) return; const t = this.tagText(p), m = this.player.model;
+    if (!force && m.userData.tagText === t) return;
+    this.nameTag(m, t, '#1d4ed8e6', 0.8, 2.85); m.userData.tagText = t;
+  },
   refreshProfile(p) {
     if (!this.player) return;
     BB.growth.ensure(p);
@@ -2202,7 +2222,7 @@ BB.world = {
       nm.position.copy(old.position); nm.rotation.copy(old.rotation); this.scene.remove(old); this.scene.add(nm); this.player.model = nm; this.lookKey = BB.growth.key(p);
     }
     const P = this.player.model.userData.parts; BB.avatar.setGear(P, BB.growth.gear(p));
-    this.nameTag(this.player.model, p.nickname, '#1d4ed8e6', 0.8, 2.85); // M38: the player's nickname floats above, like the helpers' names
+    this.tagMe(p, true); // M38: the player's nickname floats above, like the helpers' names (1.2.0: with the level first)
     if (this.petModel) { this.scene.remove(this.petModel); this.petModel = null; }
     if (p.pet) {
       this.petModel = BB.avatar.pet(p.pet, p.equipped.pet); const pp = this.player.model.position; this.petModel.position.set(pp.x + 1, pp.y, pp.z + 1); this.scene.add(this.petModel);
@@ -2262,6 +2282,7 @@ BB.world = {
     if (this.player) this.updatePlayer(dt, t);
     BB.net?.frame(dt, t); // M45: other players in the shared world
     if ((this._mt = (this._mt || 0) + dt) > 0.5) { this._mt = 0; BB.music?.tick(); }
+    this.tagMe(BB.profile()); // 1.2.0: the level on the tag follows a level-up at once (only redrawn when it changes)
     BB.gfx?.frame(dt, t);
     BB.walk?.ui();
     this.renderer.render(this.scene, this.camera);
@@ -3463,7 +3484,7 @@ BB.ui = {
     // sign-in before Play is switched on, the note says a parent signs in to start (the privacy policy is updated then too).
     const gate = !!BB.online?.gateOn?.();
     const kept = ms ? 'hanya nama samaran dengan nombor, tahun sekolah, nama haiwan, rupa, angka permainan dan simpanan permainan disimpan dalam talian' : "only the player's nickname with a number, school year, pet name, look, game numbers and saved game are kept online";
-    const chat = ms ? 'Sembang hanya jika anda menghidupkannya. Ia ditapis dan disimpan 7 hari. Dalam dunia dikongsi, pemain lain hanya nampak nama samaran#nombor dan avatar. Kedudukan tidak disimpan.' : 'Chat is only on if you switch it on. It is filtered and kept 7 days. In the shared world, other players see only a nickname#number and avatar. Positions are not stored.';
+    const chat = ms ? 'Sembang hanya jika anda menghidupkannya. Ia ditapis dan disimpan 7 hari. Dalam dunia dikongsi, pemain lain hanya nampak nama samaran#nombor dan avatar, serta tahap dan angka permainan jika pemain ditunjukkan pada papan pendahulu. Kedudukan tidak disimpan.' : 'Chat is only on if you switch it on. It is filtered and kept 7 days. In the shared world, other players see only a nickname#number and avatar, plus the level and game numbers if the player is shown on the leaderboard. Positions are not stored.';
     const li = gate
       ? (ms ? ['Ibu bapa log masuk dengan Google untuk mula. Kemajuan disimpan pada peranti ini dan mengikut pemain ke mana-mana peranti yang log masuk dengan akaun Google yang sama. Tiada iklan. Kanak-kanak memilih nama samaran, bukan nama sebenar.', `Dalam talian, ${kept}.`, chat, 'Anda boleh log keluar, mematikan sembang dan dunia dikongsi, atau memadam semuanya pada bila-bila masa di ruang Ibu Bapa.']
         : ["A parent signs in with Google to start. Progress is saved on this device and follows the player to any device signed in with the same Google account. No ads. Children choose a nickname, not their real name.", `Online, ${kept}.`, chat, 'You can sign out, switch chat and the shared world off, or delete everything at any time in the Parents area.'])
@@ -4894,7 +4915,7 @@ BB.online = {
   },
   // M55: right after a parent signs in on a device, the family's online players that are not here yet come here by themselves
   async bringAll() { const out = []; for (const k of this.notHere()) { const r = await this.pull(k); if (r.ok) out.push(r.p); } return out; },
-  stats(p) { const s = BB.social.stats(p); return { xp: s.genius, missions_completed: s.missions, stars: p.stars || 0, badges: (p.badges || []).length, best_streak: p.best || 0 }; },
+  stats(p) { const s = BB.social.stats(p); return { xp: s.genius, missions_completed: s.missions, stars: p.stars || 0, badges: (p.badges || []).length, best_streak: p.best || 0, level: BB.rewards.levelInfo(p.xp).level }; }, // 1.2.0: the game level for name tags
   async upsert(table, id, body) {
     const got = await this.api(`/rest/v1/${table}?child_id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', prefer: 'return=representation', body });
     if (Array.isArray(got) && got.length) return got[0];
@@ -4910,7 +4931,7 @@ BB.online = {
   // Sends this device's copy up now, without looking at the server first (used by link and by sync).
   async upload(p, keepalive = false) {
     this.markOne(p);
-    await this.upsert('child_stats', p.cloud.id, this.stats(p));
+    try { await this.upsert('child_stats', p.cloud.id, this.stats(p)); } catch (e) { const st = this.stats(p); delete st.level; await this.upsert('child_stats', p.cloud.id, st); } // 1.2.0: an older server has no level
     const d = this.saveOf(p);
     if (JSON.stringify(d).length < this.SAVE_MAX) await this.api(`/rest/v1/child_saves?child_id=eq.${encodeURIComponent(p.cloud.id)}`, { method: 'PATCH', prefer: 'return=representation', body: { data: d }, keepalive }).then((got) => (Array.isArray(got) && got.length ? got : this.api('/rest/v1/child_saves', { method: 'POST', prefer: 'return=minimal', body: { child_id: p.cloud.id, data: d }, keepalive })));
     p.cloud.at = Date.now(); p.cloud.base = p.sync.v; this.keep();
@@ -5065,7 +5086,7 @@ BB.online = {
 BB.net = {
   SEND_MS: 1000, IDLE_MS: 12000, DELAY_MS: 1100, GONE_MS: 20000, NAMES_MS: 15000, MAX_SHOWN: 30, BEAT_MS: 25000,
   ws: null, topic: '', joinRef: '', ref: 0, joined: false, hb: 0, retryT: 0, retryN: 0, failed: '', lastSend: 0, lastPos: null, lastLook: 0,
-  others: new Map(), names: {}, namesAt: 0, asking: false, again: 0, present: new Set(), sent: 0, got: 0,
+  others: new Map(), names: {}, levels: {}, namesAt: 0, asking: false, again: 0, present: new Set(), sent: 0, got: 0,
   Sock() { return (typeof window !== 'undefined' && window.WebSocket) || null; }, // tests may route it to a stand-in
   // ---- may this player be in the shared world now?
   allowed(p) { return !!(p && BB.online.linked(p) && p.settings?.world !== false && BB.ui?.screen === 'game'); },
@@ -5171,20 +5192,29 @@ BB.net = {
     if (this.asking || Date.now() - this.namesAt < (fresh ? 2000 : this.NAMES_MS)) { if (fresh && !this.again) this.again = setTimeout(() => { this.again = 0; this.askNames(); }, 2100); return; }
     this.asking = true; this.namesAt = Date.now();
     try {
-      const rows = (await BB.online.rpc('bb_world_names', { p_ids: ids })) || [];
-      for (const id of ids) this.names[id] = null; // unknown until the server names them
-      for (const r of rows) if (r && this.ID.test(String(r.child_id))) this.names[r.child_id] = `${String(r.nickname).slice(0, 16)}#${Number(r.tag) || 0}`;
+      // 1.2.0: bb_world_tags also gives the level; bb_world_names (names only) answers if the server is older
+      let rows; try { rows = (await BB.online.rpc('bb_world_tags', { p_ids: ids })) || []; } catch (e) { rows = (await BB.online.rpc('bb_world_names', { p_ids: ids })) || []; }
+      for (const id of ids) { this.names[id] = null; this.levels[id] = null; } // unknown until the server names them
+      for (const r of rows) if (r && this.ID.test(String(r.child_id))) {
+        this.names[r.child_id] = `${String(r.nickname).slice(0, 16)}#${Number(r.tag) || 0}`;
+        // 1.2.0: the level comes from the server's own numbers, only where the parent shares them on the leaderboard
+        const lv = r.level == null ? NaN : Math.floor(Number(r.level));
+        this.levels[r.child_id] = Number.isFinite(lv) && lv >= 1 && lv <= 100 ? lv : null;
+      }
+      for (const o of this.others.values()) if (o.model && this.names[o.id]) { const t = this.tagText(o.id); if (o.model.userData.tagText !== t) { BB.world.nameTag(o.model, t, '#0f766ee6', 0.72, 2.85); o.model.userData.tagText = t; } }
       for (const o of this.others.values()) if (!this.names[o.id]) this.remove(o.id);
     } catch (e) { /* try again later */ }
     this.asking = false;
   },
+  // 1.2.0: "Lv 4 Siti#4321" above another player; just the name where the level is not shared
+  tagText(id) { const n = this.names[id], lv = this.levels[id]; return n ? (lv ? `Lv ${lv} ${n}` : n) : null; },
   hidden(name) { const p = BB.profile(), c = p && BB.chat.ensure(p); if (!c || !name) return false; const short = name.split('#')[0]; return c.muted.includes(name) || c.muted.includes(short); },
   // ---- drawing other players
   model(o) {
     const fake = { avatar: { skin: 0, hair: 0, hairColor: 0, shirt: 0, pants: 0, shoes: 0, face: 0, ...(o.look?.a || {}) }, equipped: { hat: null, back: null, pet: null, trail: null, outfit: null, colours: {}, ...(o.look?.e || {}) } };
     let m; try { m = BB.avatar.build(BB.growth.look(fake), BB.growth.gear(fake)); } catch (e) { m = BB.avatar.build(BB.avatar.colours(fake.avatar), {}); }
     m.userData.netPlayer = o.id; m.traverse((x) => { if (x.isMesh) x.castShadow = true; });
-    BB.world.nameTag(m, this.names[o.id], '#0f766ee6', 0.72, 2.85);
+    const t = this.tagText(o.id); BB.world.nameTag(m, t, '#0f766ee6', 0.72, 2.85); m.userData.tagText = t;
     return m;
   },
   drop(o) { if (o.model) { BB.world.scene.remove(o.model); o.model = null; } },
@@ -5300,6 +5330,121 @@ BB.emotes = {
       <div class="emote-grid">${this.LIST.map((x) => `<button class="emote-b" data-emote="${x.id}" aria-label="${ms ? x.ms : x.en}"><span class="ee">${x.e}</span><small>${ms ? x.ms : x.en}</small></button>`).join('')}</div>
       <p class="small">${ms ? 'Pemain lain di dunia dikongsi nampak salam anda. Tiada perkataan ditaip.' : 'Other players in the shared world see your greeting. Nothing is typed.'}</p>`, 'dialog closable emotes');
     BB.$$('[data-emote]').forEach((b) => (b.onclick = () => { BB.ui.close(); this.send(b.dataset.emote); }));
+  },
+};
+
+// ---- card.js ----
+/* BrainBlox 1.2.0: tap a character to see their profile card.
+   - Your own character: your look in 3D, nickname, level and rank, stars, missions, badges, best answer streak and pet.
+   - Another player in the shared world: their look (the same look everyone already sees walking around), the
+     server-checked nickname#number, and only the numbers the server shares (bb_world_card: level, stars, missions,
+     badges, best streak and pet name, and only where their parent left "Show on the leaderboard" on). Never a year
+     level, a real name or a place. The card also offers Hide, like the Online now list.
+   - Your pet opens the pet panel. Helpers such as Blox keep their Talk button, so tapping them does nothing new.
+   - A tap is a short touch or click that does not drag; dragging still turns the camera. */
+BB.card = {
+  TAP_PX: 12, TAP_MS: 450, NEAR_PX: 42, opened: 0, last: null,
+  bind() {
+    const cv = BB.$('#world'); if (!cv || this.bound) return; this.bound = true;
+    let down = null, n = 0;
+    cv.addEventListener('pointerdown', (e) => { n++; down = n === 1 ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId } : null; });
+    cv.addEventListener('pointerup', (e) => {
+      n = Math.max(0, n - 1); const d = down; down = null;
+      if (!d || d.id !== e.pointerId) return;
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > this.TAP_PX || performance.now() - d.t > this.TAP_MS) return;
+      this.tap(e.clientX, e.clientY);
+    });
+    cv.addEventListener('pointercancel', () => { n = Math.max(0, n - 1); down = null; });
+  },
+  // what can be tapped: you, your pet, and other players the server has named
+  targets() {
+    const W = BB.world, out = [];
+    if (W.player) out.push({ who: 'me', model: W.player.model, h: 1.2 });
+    if (W.petModel) out.push({ who: 'pet', model: W.petModel, h: 0.5 });
+    for (const o of BB.net?.others?.values?.() || []) if (o.model && BB.net.names[o.id] && !BB.net.hidden(BB.net.names[o.id])) out.push({ who: o.id, model: o.model, h: 1.2 });
+    return out;
+  },
+  // the character under a screen point: a direct hit first, else the nearest one within a thumb's width
+  pick(x, y) {
+    const W = BB.world, cv = W.renderer?.domElement; if (!cv || !W.camera) return null;
+    const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return null;
+    const v = new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    const ray = this.ray || (this.ray = new THREE.Raycaster()); ray.setFromCamera(v, W.camera); ray.camera = W.camera;
+    const T = this.targets(); let best = null;
+    for (const t of T) {
+      let hits = []; try { hits = ray.intersectObject(t.model, true); } catch (e) { hits = []; }
+      if (hits.length && (!best || hits[0].distance < best.d)) best = { who: t.who, d: hits[0].distance };
+    }
+    if (best) return best.who;
+    let near = null;
+    for (const t of T) {
+      const p = t.model.position.clone(); p.y += t.h; p.project(W.camera);
+      if (p.z > 1 || p.z < -1) continue; // behind the camera
+      const sx = r.left + (p.x + 1) / 2 * r.width, sy = r.top + (1 - p.y) / 2 * r.height, d = Math.hypot(sx - x, sy - y);
+      if (d <= this.NEAR_PX && (!near || d < near.d)) near = { who: t.who, d };
+    }
+    return near ? near.who : null;
+  },
+  tap(x, y) {
+    if (BB.ui.screen !== 'game' || BB.ui.modalOpen || !BB.profile()) return null;
+    const who = this.pick(x, y); if (!who) return null;
+    if (who === 'pet') { BB.ui.petPanel(); return who; }
+    this.open(who); return who;
+  },
+  rank(level) { return BB.rewards.rank(level); },
+  stat(icon, label, value) { return `<li><span class="pc-i" aria-hidden="true">${icon}</span><span>${label}</span><b>${value}</b></li>`; },
+  html(c) {
+    const ms = BB.store.data.lang === 'ms';
+    const nums = c.shared ? `<ul class="pc-stats" id="pc-stats">
+        ${this.stat('⭐', ms ? 'Bintang' : 'Stars', c.stars)}
+        ${this.stat('⚑', ms ? 'Misi selesai' : 'Missions done', c.missions)}
+        ${this.stat('🏅', ms ? 'Lencana' : 'Badges', c.badges)}
+        ${this.stat('🔥', ms ? 'Jawapan betul berturut terbaik' : 'Best answer streak', c.best)}
+        ${this.stat('🐾', ms ? 'Haiwan' : 'Pet', c.pet ? BB.esc(c.pet) : (ms ? 'Belum ada' : 'Not yet'))}
+      </ul>${c.icons ? `<div class="pc-badges" id="pc-badges">${c.icons}</div>` : ''}`
+      : c.loading ? `<p class="small" id="pc-wait">${ms ? 'Memuatkan…' : 'Loading…'}</p>`
+        : `<p class="small" id="pc-private">${c.failed ? (ms ? 'Kad pemain ini tidak dapat dimuatkan sekarang.' : "This player's card could not load right now.") : (ms ? 'Ibu bapa pemain ini menyimpan angka permainan mereka secara peribadi.' : "This player's parent keeps their game numbers private.")}</p>`;
+    return `<h2 id="pc-name">${BB.esc(c.name)}</h2>
+      <div class="pc-wrap"><canvas id="pcv" class="pcv" aria-label="${ms ? 'Rupa watak' : 'Character look'}"></canvas>
+        <div class="pc-info">${c.level ? `<p class="pc-lv" id="pc-lv">${ms ? 'Tahap' : 'Level'} ${c.level} · ${BB.esc(this.rank(c.level))}</p>` : ''}${nums}</div></div>
+      ${c.me ? '' : `<p class="fine">${ms ? 'Hanya nama samaran, tahap dan angka permainan ditunjukkan. Tiada nama sebenar.' : 'Only the nickname, level and game numbers show. Never a real name.'}</p>`}
+      <div class="row">${c.me ? `<button class="btn" id="pc-dress">${ms ? 'Tukar pakaian' : 'Dress up'}</button>` : `<button class="btn" id="pc-hide">${ms ? 'Sembunyikan pemain ini' : 'Hide this player'}</button>`}
+        <button class="btn primary" id="ok">${BB.t('close')}</button></div>`;
+  },
+  mine() {
+    const p = BB.profile(), G = BB.growth; G.ensure(p);
+    const icons = (p.badges || []).slice(-6).map((id) => { const b = BB.badge(id); return b ? `<span class="pc-b" title="${BB.esc(BB.L(b.name))}">${b.icon}</span>` : ''; }).join('');
+    return { me: true, name: p.nickname, level: BB.rewards.levelInfo(p.xp).level, shared: true, stars: p.stars || 0,
+      missions: Object.values(p.missions || {}).filter((m) => m && m.completed).length, badges: (p.badges || []).length, best: p.best || 0,
+      pet: p.pet ? `${p.pet.name} (${G.formName(p.pet)})` : '', icons };
+  },
+  show(c, look, gear) {
+    this.last = c;
+    BB.ui.modal(this.html(c), 'dialog closable pcard-m', () => BB.preview.stop());
+    try { BB.preview.init(BB.$('#pcv')); BB.preview.set(look, gear); } catch (e) { /* the card still shows without the 3D look */ }
+    BB.$('#ok').onclick = () => BB.ui.close();
+    const d = BB.$('#pc-dress'); if (d) d.onclick = () => { BB.ui.close(); BB.ui.dressing(); };
+    const h = BB.$('#pc-hide'); if (h) h.onclick = () => { const ms = BB.store.data.lang === 'ms'; BB.chat.mute(BB.profile(), c.name); BB.ui.close(); BB.ui.toast(ms ? `${c.name} disembunyikan. Ibu bapa boleh membatalkannya.` : `${c.name} is hidden. A parent can undo this.`); };
+  },
+  // refill the open card once the server answers (only if it is still the same card)
+  fill(c) { if (this.last !== c.of || !/\bpcard-m\b/.test(BB.$('#modal').className) || BB.$('#modal').hidden) return; const info = BB.$('.pc-info'); if (info) { const tmp = document.createElement('div'); tmp.innerHTML = this.html(c); info.innerHTML = tmp.querySelector('.pc-info').innerHTML; } this.last = c; },
+  async open(who) {
+    this.opened++;
+    if (who === 'me') { const p = BB.profile(); this.show(this.mine(), BB.growth.look(p), BB.growth.gear(p)); return; }
+    const N = BB.net, o = N.others.get(who), name = N.names[who]; if (!o || !name) return;
+    const fake = { avatar: { skin: 0, hair: 0, hairColor: 0, shirt: 0, pants: 0, shoes: 0, face: 0, ...(o.look?.a || {}) }, equipped: { hat: null, back: null, pet: null, trail: null, outfit: null, colours: {}, ...(o.look?.e || {}) } };
+    let look, gear; try { look = BB.growth.look(fake); gear = BB.growth.gear(fake); } catch (e) { look = BB.avatar.colours(fake.avatar); gear = {}; }
+    const c = { me: false, name, level: N.levels?.[who] || null, shared: false, loading: true };
+    this.show(c, look, gear);
+    let row = null, failed = false;
+    try { const rows = await BB.online.rpc('bb_world_card', { p_child: who }); row = Array.isArray(rows) ? rows[0] : null; } catch (e) { failed = true; }
+    const n = (v) => Math.max(0, Math.floor(Number(v) || 0));
+    const lv = row && row.level != null ? Math.floor(Number(row.level)) : NaN;
+    const out = { me: false, name, of: c, failed: failed || !row, loading: false, shared: !!(row && row.shared),
+      level: Number.isFinite(lv) && lv >= 1 && lv <= 100 ? lv : (row && row.shared === false ? null : c.level),
+      stars: n(row?.stars), missions: n(row?.missions_completed), badges: n(row?.badges), best: n(row?.best_streak), pet: row?.pet_name ? String(row.pet_name).slice(0, 16) : '' };
+    if (out.level && out.level !== N.levels[who] && row?.shared) N.levels[who] = out.level;
+    this.fill(out);
   },
 };
 
@@ -5526,7 +5671,7 @@ BB.parent = {
     const ask = `<div class="pnote" id="ol-local-ask" hidden><p>Play on this device only from now on? The progress on this device stays. Should the online copy stay too, so you can switch back later?</p><div class="row wrap"><button class="btn primary" id="ol-keep">Keep the online copy</button><button class="btn danger" id="ol-wipe">Also delete the online copy</button><button class="btn ghost" id="ol-nolocal">Cancel</button></div></div>`;
     return `${head}${err}${modeRow}${ask}<p id="ol-state">Signed in${O.session.email ? ' as <b>' + BB.esc(O.session.email) + '</b>' : ''}.</p>
       <ul id="ol-kids">${rows}</ul>${this.backupHtml()}${away ? `<h3>Online, not on this device</h3><ul id="ol-away">${away}</ul>` : ''}
-      ${kid ? `<label class="ck"><input type="checkbox" id="ol-show" ${kid.show_on_leaderboard !== false ? 'checked' : ''}> Show ${BB.esc(p.nickname)} on the leaderboard for other families</label>
+      ${kid ? `<label class="ck"><input type="checkbox" id="ol-show" ${kid.show_on_leaderboard !== false ? 'checked' : ''}> Show ${BB.esc(p.nickname)} on the leaderboard for other families (this also shows their level and game numbers to players who meet them in the shared world)</label>
       <label class="ck"><input type="checkbox" id="ol-world" ${p.settings?.world !== false ? 'checked' : ''}> Play ${BB.esc(p.nickname)} in the shared world: other online players see ${BB.esc(p.nickname)}'s nickname#number and avatar walking in the game, and ${BB.esc(p.nickname)} sees theirs. Only a place in the game is shared, never a real place.</label>` : ''}
       <p class="small">Online, each player keeps only a nickname with a number, school year, pet name, look, game numbers and the saved game. Chat messages are kept 7 days. The server checks nicknames and chat again.</p>
       <p class="small" id="ol-msg" role="status"></p>
@@ -5795,7 +5940,7 @@ BB.main = {
     let ok = true;
     try { BB.world.init(BB.$('#world')); } catch (e) { ok = false; console.error(e); }
     if (!ok) { BB.$('#screens').innerHTML = '<div class="screen"><div class="panel"><h2>3D is not available</h2><p>This browser could not start WebGL, which BrainBlox needs for its 3D world. Please try Chrome or Edge, and make sure hardware acceleration is switched on.</p></div></div>'; return; }
-    BB.ui.bindControls(); BB.hud.init(); BB.fs.init();
+    BB.ui.bindControls(); BB.hud.init(); BB.fs.init(); BB.card?.bind?.();
     BB.ui.show('welcome');
     BB.$('#loading')?.remove();
     BB.events.on('gem', (i) => {
