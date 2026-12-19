@@ -440,6 +440,8 @@ button.link{background:none;border:0;color:#2563eb;text-decoration:underline;fon
 .promise{margin:6px auto 0;max-width:560px;text-align:center}.promise .fine{margin:2px 0}.promise .plink{color:#fff;text-decoration:underline}.ptags{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:4px 0}.ptags span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:800;font-size:12px;padding:3px 9px;border-radius:999px;white-space:nowrap}
 @media (orientation:landscape) and (max-height:520px){.ptags span{font-size:11px;padding:2px 7px}.promise{margin-top:2px}}
 .pmade{margin:2px 0;color:#fde68a;font-weight:900;font-size:14px;letter-spacing:.2px}@media (orientation:landscape) and (max-height:520px){.pmade{font-size:12px;margin:0}}
+.act.emote{font-size:30px;line-height:1}.emote-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.emote-b{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;background:#f1f5f9;border:2px solid #e2e8f0;font-weight:800;color:var(--navy)}.emote-b .ee{font-size:30px;line-height:1.1}.emote-b small{font-size:11px}
+@media (orientation:landscape) and (max-height:520px){.act.emote{font-size:24px}}
 </style>
 </head>
 <body>
@@ -455,8 +457,8 @@ button.link{background:none;border:0;color:#2563eb;text-decoration:underline;fon
 </div>
 <div id="touch" hidden>
   <div id="joyzone" aria-hidden="true"></div><div id="joy" aria-label="Move"><i></i></div>
-  <p class="keys">Move (runs): W A S D or arrows · Jump: Space · Talk: E · Turn camera: drag or Q</p>
-  <div class="acts"><button id="b-talk" class="act talk">Talk</button><button id="b-wave" class="act" data-t="wave"></button><button id="b-jump" class="act jump" data-t="jump"></button></div>
+  <p class="keys">Move (runs): W A S D or arrows · Jump: Space · Talk: E · Turn camera: drag or Q · Greeting: F</p>
+  <div class="acts"><button id="b-talk" class="act talk">Talk</button><button id="b-wave" class="act" data-t="wave"></button><button id="b-emote" class="act emote" aria-label="Send a greeting">😊</button><button id="b-jump" class="act jump" data-t="jump"></button></div>
 </div>
 <div id="rotate" role="dialog" aria-modal="true" aria-labelledby="rot-title"><div class="rot-card"><div class="rot-phone" aria-hidden="true"><span class="rot-blox"></span></div><h2 id="rot-title"></h2><p id="rot-text"></p><button class="btn primary big" id="rot-ok"></button></div></div>
 <div id="screens"></div>
@@ -476,7 +478,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 // ---- core.js ----
 /* BrainBlox core: namespace, helpers, events, storage. */
 const BB = (window.BB = window.BB || {});
-BB.VERSION = '1.0.0';
+BB.VERSION = '1.1.0';
 BB.PRIVACY_URL = 'https://brainblox.github.io/privacy.html';
 BB.$ = (s, r = document) => r.querySelector(s);
 // M36: true while the key goes to a text box (name, parents' password, chat), so game keys leave it alone
@@ -1040,7 +1042,7 @@ BB.T = {
     limitTitle: 'Great work today!', limitText: 'You have reached today\'s play time. Your progress is saved. See you tomorrow!', limitParent: 'Parent: add 15 minutes',
     planTitle: "Blox's plan for you", gemsFound: 'Brain Gems', bridgeLocked: 'Complete 3 missions to open the bridge!',
     welcomeBack: 'Welcome back', continueWith: 'Blox suggests:', close: 'Close', questions: 'questions', of: 'of', newGem: 'Brain Gem found! +3 coins',
-    nearBy: 'Talk to', paused: 'Paused', home: 'Home', village: 'Village', decorate: 'Decorate', story: 'Story Isle', keysHelp: 'Move (runs): W A S D or arrows · Jump: Space · Talk: E · Turn camera: drag or Q',
+    nearBy: 'Talk to', paused: 'Paused', home: 'Home', village: 'Village', decorate: 'Decorate', story: 'Story Isle', keysHelp: 'Move (runs): W A S D or arrows · Jump: Space · Talk: E · Turn camera: drag or Q · Greeting: F',
   },
   ms: {
     tagline: 'Main. Belajar. Naik Tahap.', vision: 'Bina mindamu. Buka duniamu.', play: 'Main', parents: 'Ibu bapa',
@@ -1058,7 +1060,7 @@ BB.T = {
     limitTitle: 'Syabas hari ini!', limitText: 'Masa bermain hari ini sudah tamat. Kemajuan anda disimpan. Jumpa esok!', limitParent: 'Ibu bapa: tambah 15 minit',
     planTitle: 'Rancangan Blox untuk anda', gemsFound: 'Permata Otak', bridgeLocked: 'Siapkan 3 misi untuk membuka jambatan!',
     welcomeBack: 'Selamat kembali', continueWith: 'Cadangan Blox:', close: 'Tutup', questions: 'soalan', of: 'daripada', newGem: 'Permata ditemui! +3 syiling',
-    nearBy: 'Cakap dengan', paused: 'Berhenti seketika', home: 'Rumah', village: 'Kampung', decorate: 'Hias', story: 'Pulau Cerita', keysHelp: 'Gerak (lari): W A S D atau anak panah · Lompat: Space · Cakap: E · Pusing kamera: seret atau Q',
+    nearBy: 'Cakap dengan', paused: 'Berhenti seketika', home: 'Rumah', village: 'Kampung', decorate: 'Hias', story: 'Pulau Cerita', keysHelp: 'Gerak (lari): W A S D atau anak panah · Lompat: Space · Cakap: E · Pusing kamera: seret atau Q · Salam: F',
   },
 };
 // a label that may be { en, ms }: pick the current language
@@ -2223,6 +2225,7 @@ BB.world = {
     BB.home.refresh(this, p);
   },
   celebrate() { if (this.player) this.player.cheerT = 2.2; },
+  cheer() { if (this.player) this.player.cheerT = 1.4; }, // 1.1.0 greetings
   wave() { if (this.player) this.player.waveT = 1.6; },
   jump() { if (this.player && this.player.grounded) { this.player.vy = 7.2; this.player.grounded = false; BB.sound.play('jump'); } },
   // M29: which place the player is in, for its music and sky
@@ -3824,7 +3827,7 @@ BB.ui = {
       if (this.modalOpen) { if (k === 'escape') this.dismiss(); return; }
       if (k === ' ') { inp.jump = true; e.preventDefault(); }
       if (k === 'e' || k === 'enter') { const it = W.nearest(); if (it) this.talk(it); }
-      if (k === 'q') inp.cam += 0.35; if (k === 'r') W.wave();
+      if (k === 'q') inp.cam += 0.35; if (k === 'r') W.wave(); if (k === 'f') BB.emotes?.picker(); // 1.1.0 greetings
       if (k === '+' || k === '=' || e.code === 'NumpadAdd') W.zoomBy(1 / 1.15); if (k === '-' || k === '_' || e.code === 'NumpadSubtract') W.zoomBy(1.15);
       const d = dir(e); if (d) { keys.add(d); if (e.key.startsWith('Arrow')) e.preventDefault(); }
       sync();
@@ -3870,6 +3873,7 @@ BB.ui = {
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     BB.$('#b-jump').onpointerdown = (e) => { e.preventDefault(); inp.jump = true; };
     BB.$('#b-wave').onclick = () => W.wave();
+    const be = BB.$('#b-emote'); if (be) be.onclick = () => BB.emotes.picker();
     BB.$('#b-talk').onclick = () => { const it = W.nearest(); if (it) this.talk(it); };
     BB.$('#h-shop').onclick = () => this.shop();
     BB.$('#h-pet').onclick = () => this.petPanel();
@@ -3945,7 +3949,7 @@ Object.assign(BB.ui, {
       <div class="row"><button class="btn ghost" id="ok">${BB.t('close')}</button></div>`, 'dialog closable chat');
     const draw = () => {
       const L = BB.$('#chat-list'); if (!L) return;
-      L.innerHTML = C.visible(p).map((e, i) => `<li class="${e.dir === 'out' ? 'mine' : ''}"><b>${BB.esc(e.from)}</b> <span>${BB.esc(e.text)}</span>${e.dir === 'in' ? `<span class="cbtns"><button class="btn ghost sm" data-mute="${BB.esc(e.from)}">${ms ? 'Senyap' : 'Mute'}</button><button class="btn ghost sm" data-report="${e.t}|${BB.esc(e.from)}">${ms ? 'Lapor' : 'Report'}</button></span>` : ''}</li>`).join('') || `<li class="empty">${ms ? 'Belum ada mesej.' : 'No messages yet.'}</li>`;
+      L.innerHTML = C.visible(p).map((e, i) => `<li class="${e.dir === 'out' ? 'mine' : ''}"><b>${BB.esc(e.from)}</b> <span>${BB.esc(e.text)}</span>${e.dir === 'in' ? `<span class="cbtns"><button class="btn ghost sm" data-mute="${BB.esc(e.from)}">${ms ? 'Senyap' : 'Mute'}</button>${e.emote ? '' : `<button class="btn ghost sm" data-report="${e.t}|${BB.esc(e.from)}">${ms ? 'Lapor' : 'Report'}</button>`}</span>` : ''}</li>`).join('') || `<li class="empty">${ms ? 'Belum ada mesej.' : 'No messages yet.'}</li>`;
       L.scrollTop = L.scrollHeight;
       BB.$$('[data-mute]', L).forEach((b) => (b.onclick = () => { C.mute(p, b.dataset.mute); BB.$('#chat-note').textContent = ms ? `${b.dataset.mute} disenyapkan. Ibu bapa boleh membatalkannya.` : `${b.dataset.mute} is muted. A parent can undo this.`; draw(); }));
       BB.$$('[data-report]', L).forEach((b) => (b.onclick = () => { const [t, from] = b.dataset.report.split('|'); const e = c.log.find((x) => String(x.t) === t && x.from === from); if (e) C.report(p, e); b.disabled = true; b.textContent = ms ? 'Dilaporkan' : 'Reported'; BB.$('#chat-note').textContent = ms ? 'Terima kasih. Ibu bapa akan melihatnya.' : 'Thank you. A grown-up will look at it.'; }));
@@ -5122,6 +5126,7 @@ BB.net = {
       return;
     }
     if (m.event === 'broadcast' && m.payload?.event === 'pos') { this.got++; this.heard(m.payload.payload); return; }
+    if (m.event === 'broadcast' && m.payload?.event === 'emote') { this.heardEmote(m.payload.payload); return; }
     if (m.event === 'phx_error' || m.event === 'phx_close') { if (this.ws) { this.ws.close(); } }
   },
   // ---- a position from another player
@@ -5139,6 +5144,15 @@ BB.net = {
     // a new id is asked about straight away; one the server did not name is asked about again later (it may just have come online)
     if (!(d.i in this.names) || (this.names[d.i] === null && Date.now() - this.namesAt >= this.NAMES_MS)) this.askNames();
   },
+  // 1.1.0: a greeting from another player. Only an id from the fixed list counts, and only from a player the server
+  // has named and this child has not hidden.
+  heardEmote(d) {
+    if (!d || typeof d !== 'object' || !this.ID.test(String(d.i)) || d.i === this.me || typeof d.e !== 'string' || !/^[a-z]{1,8}$/.test(d.e)) return false;
+    const o = this.others.get(d.i), name = this.names[d.i];
+    if (!o || !name) return false;
+    return BB.emotes?.heard(o, d.e, name) || false;
+  },
+  emote(id) { if (!this.joined || !BB.emotes?.find(id)) return false; return this.push('broadcast', { type: 'broadcast', event: 'emote', payload: { i: this.me, e: id } }); },
   // the look is only a few small choices; anything else is ignored
   cleanLook(l) {
     if (!l || typeof l !== 'object') return null;
@@ -5215,6 +5229,78 @@ BB.net = {
   // a fresh sign-in token for the open channel (sent before the old one runs out)
   async refresh() { if (!this.joined) return; try { await BB.online.fresh(); this.push('access_token', { access_token: BB.online.session.access_token }); } catch (e) { /* the next join uses a new one */ } },
   bind() { setInterval(() => this.refresh(), 10 * 60 * 1000); if (typeof addEventListener === 'function') addEventListener('pagehide', () => this.close()); },
+};
+
+// ---- emotes.js ----
+/* BrainBlox 1.1.0: emoji greetings. A fixed, kid-safe set only: nobody can type an emoji or any words with it, so the
+   chat filters cannot be got round. A greeting shows above the player's character for a few seconds and, where the
+   parent has switched chat on, as a line in the chat panel. In the shared world it goes to the other players there
+   (only its id travels; anything not in this list is ignored). It works with chat switched off, because it carries no
+   words of the child's own. Players a child has muted or hidden are never shown, and each player can send at most one
+   greeting every 1.5 seconds. */
+BB.emotes = {
+  LIST: [
+    { id: 'hi', e: '👋', en: 'Hi!', ms: 'Hai!', move: 'wave' },
+    { id: 'happy', e: '😄', en: 'Happy', ms: 'Gembira' },
+    { id: 'nice', e: '👍', en: 'Nice!', ms: 'Bagus!' },
+    { id: 'yay', e: '🎉', en: 'Yay!', ms: 'Yeay!', move: 'cheer' },
+    { id: 'star', e: '⭐', en: 'Great job!', ms: 'Hebat!', move: 'cheer' },
+    { id: 'wow', e: '😮', en: 'Wow!', ms: 'Wah!' },
+    { id: 'haha', e: '😂', en: 'Haha', ms: 'Haha' },
+    { id: 'five', e: '🙌', en: 'High five!', ms: 'Tepuk tangan!', move: 'cheer' },
+  ],
+  GAP_MS: 1500, SHOW_MS: 3200, last: 0, heardAt: {}, sent: 0,
+  find(id) { return this.LIST.find((x) => x.id === id) || null; },
+  label(x) { return `${x.e} ${BB.store.data.lang === 'ms' ? x.ms : x.en}`; },
+  // a bubble above a character; a newer bubble replaces an older one
+  bubble(model, text) {
+    if (!model || !BB.world?.spriteOf) return null;
+    const old = model.userData.emote; if (old) { model.remove(old); old.material.map?.dispose(); old.material.dispose(); }
+    const k = model.scale.x || 1, s = BB.world.spriteOf(text, '#ffffffee', '#0f172a', 0.9 / k);
+    s.position.set(0, 3.35 / k, 0); s.renderOrder = 6; s.userData.isEmote = true; model.add(s); model.userData.emote = s;
+    clearTimeout(model.userData.emoteT);
+    model.userData.emoteT = setTimeout(() => { if (model.userData.emote === s) { model.remove(s); s.material.map?.dispose(); s.material.dispose(); model.userData.emote = null; } }, this.SHOW_MS);
+    return s;
+  },
+  // the player sends one
+  send(id, now = Date.now()) {
+    const x = this.find(id), p = BB.profile(), W = BB.world;
+    if (!x || !p || !W?.player) return false;
+    if (now - this.last < this.GAP_MS) return false;
+    this.last = now; this.sent++;
+    this.bubble(W.player.model, this.label(x));
+    if (x.move === 'wave') W.wave(); else if (x.move === 'cheer' && W.cheer) W.cheer();
+    BB.net?.emote?.(id);
+    this.chatLine(p, { dir: 'out', from: p.nickname, text: this.label(x) });
+    BB.sound?.play?.('click');
+    return true;
+  },
+  // one arrives from another player in the shared world (o is BB.net's record of that player)
+  heard(o, id, name, now = Date.now()) {
+    const x = this.find(id); if (!x || !o) return false;
+    if (BB.net?.hidden?.(name)) return false;
+    if (now - (this.heardAt[o.id] || 0) < this.GAP_MS) return false;
+    this.heardAt[o.id] = now;
+    if (o.model) this.bubble(o.model, this.label(x));
+    const p = BB.profile(); if (p) this.chatLine(p, { dir: 'in', from: name, text: this.label(x) });
+    return true;
+  },
+  // a line in the chat panel, only where the parent has switched chat on; greetings are never sent as chat text
+  chatLine(p, e) {
+    try {
+      if (!BB.chat?.available?.(p)) return;
+      const c = BB.chat.ensure(p); BB.chat.keep(c, { ...e, t: Date.now(), emote: true });
+      if (BB.ui?.chatDraw && /\bchat\b/.test(BB.$('#modal')?.className || '')) BB.ui.chatDraw();
+    } catch (err) { /* the bubble is enough */ }
+  },
+  // the picker: eight big buttons
+  picker() {
+    const ms = BB.store.data.lang === 'ms';
+    BB.ui.modal(`<h2>${ms ? 'Hantar salam' : 'Send a greeting'}</h2>
+      <div class="emote-grid">${this.LIST.map((x) => `<button class="emote-b" data-emote="${x.id}" aria-label="${ms ? x.ms : x.en}"><span class="ee">${x.e}</span><small>${ms ? x.ms : x.en}</small></button>`).join('')}</div>
+      <p class="small">${ms ? 'Pemain lain di dunia dikongsi nampak salam anda. Tiada perkataan ditaip.' : 'Other players in the shared world see your greeting. Nothing is typed.'}</p>`, 'dialog closable emotes');
+    BB.$$('[data-emote]').forEach((b) => (b.onclick = () => { BB.ui.close(); this.send(b.dataset.emote); }));
+  },
 };
 
 // ---- guard.js ----
