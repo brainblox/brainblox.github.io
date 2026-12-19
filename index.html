@@ -427,6 +427,16 @@ button.link{background:none;border:0;color:#2563eb;text-decoration:underline;fon
 /* M51 sign-in before Play */
 .gate{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:420px}.gate-note{color:#fff;font-weight:700;text-align:center;margin:0}
 .pnote-card{background:rgba(255,255,255,.96);color:var(--navy);border-radius:18px;padding:14px 18px;max-width:560px;text-align:left;box-shadow:0 4px 0 rgba(15,23,42,.25)}.pnote-card h2{margin:0 0 6px;font-size:18px}.pnote-card ul{margin:0 0 8px;padding-left:18px;font-size:14px;line-height:1.35}.pnote-card li{margin:3px 0}.pnote-card .ck{display:flex;gap:8px;align-items:flex-start;font-weight:700;font-size:14px;margin:6px 0 10px}.pnote-card .btn{width:100%}
+/* M54 bigger floating joystick on phones and tablets: it rests faded at the bottom left, jumps to wherever the thumb
+   first touches the left part of the screen, follows the thumb if it slides further, and goes back when let go */
+#joyzone{display:none;position:fixed;left:0;bottom:0;width:30vw;height:calc(100vh - max(45vh,170px));pointer-events:auto;touch-action:none;z-index:1}
+@media (pointer:coarse){#joyzone{display:block}}
+#joy{position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:150px;height:150px;pointer-events:none;opacity:.6;transition:opacity .25s;background:radial-gradient(circle,rgba(255,255,255,.22) 0 55%,rgba(255,255,255,.4) 56% 100%);border:4px solid rgba(255,255,255,.85);box-shadow:0 0 0 3px rgba(37,99,235,.25);z-index:2}
+#joy i{left:calc(50% - 33px);top:calc(50% - 33px);width:66px;height:66px;background:radial-gradient(circle at 40% 35%,#fff 0 55%,#dbeafe 100%);box-shadow:0 4px 0 #94a3b8,0 0 0 4px rgba(37,99,235,.35)}
+#joy.on{opacity:1;transition:opacity .1s}
+@media (orientation:landscape) and (max-height:520px){#joy{width:132px;height:132px;left:14px;bottom:calc(10px + env(safe-area-inset-bottom))}#joy i{left:calc(50% - 29px);top:calc(50% - 29px);width:58px;height:58px}}
+@media (orientation:landscape) and (max-height:340px){#joy{width:112px;height:112px;bottom:8px}#joy i{left:calc(50% - 25px);top:calc(50% - 25px);width:50px;height:50px}}
+@media (orientation:portrait) and (max-width:600px){#joyzone{width:45vw;height:calc(176px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -441,7 +451,7 @@ button.link{background:none;border:0;color:#2563eb;text-decoration:underline;fon
   <button class="qbar" id="qbar" type="button"></button>
 </div>
 <div id="touch" hidden>
-  <div id="joy" aria-label="Move"><i></i></div>
+  <div id="joyzone" aria-hidden="true"></div><div id="joy" aria-label="Move"><i></i></div>
   <p class="keys">Move (runs): W A S D or arrows · Jump: Space · Talk: E · Turn camera: drag or Q</p>
   <div class="acts"><button id="b-talk" class="act talk">Talk</button><button id="b-wave" class="act" data-t="wave"></button><button id="b-jump" class="act jump" data-t="jump"></button></div>
 </div>
@@ -463,7 +473,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 // ---- core.js ----
 /* BrainBlox core: namespace, helpers, events, storage. */
 const BB = (window.BB = window.BB || {});
-BB.VERSION = '0.28.0';
+BB.VERSION = '0.29.0';
 BB.PRIVACY_URL = 'https://brainblox.github.io/privacy.html';
 BB.$ = (s, r = document) => r.querySelector(s);
 // M36: true while the key goes to a text box (name, parents' password, chat), so game keys leave it alone
@@ -936,7 +946,11 @@ BB.SHIRTS = ['#2563eb', '#7c3aed', '#22c55e', '#fb7185', '#facc15', '#0ea5e9', '
 BB.PANTS = ['#0f172a', '#1e3a8a', '#374151', '#7c2d12', '#065f46'];
 BB.SHOES = ['#ffffff', '#111827', '#ef4444', '#2563eb', '#facc15'];
 BB.FACES = ['happy', 'grin', 'cool', 'wow'];
-BB.defaultAvatar = () => ({ skin: 1, hair: 0, hairColor: 0, shirt: 0, pants: 0, shoes: 0, face: 0 });
+BB.defaultAvatar = () => ({ kind: 0, skin: 1, hair: 0, hairColor: 0, shirt: 0, pants: 0, shoes: 0, face: 0 });
+// M53: boy or girl. Only the starting look and a slightly different body shape differ; every hair, skin and outfit
+// choice stays open to both. Saves made before this have no kind and stay exactly as they were (boy shape).
+BB.KINDS = ['boy', 'girl'];
+BB.KIND_START = [{ hair: 0, shirt: 0, pants: 0 }, { hair: 2, shirt: 3, pants: 1 }];
 
 // Everything in the shop is bought with BrainCoins earned from learning. No real money anywhere.
 BB.SHOP = [
@@ -1010,7 +1024,7 @@ BB.T = {
   en: {
     tagline: 'Play. Learn. Level Up.', vision: 'Build your brain. Unlock your world.', play: 'Play', parents: 'Parents',
     whoPlaying: "Who's playing?", newPlayer: 'New player', createTitle: 'Create your explorer', nickname: 'Nickname',
-    nickHint: 'Pick a fun nickname. Please do not use your real name.', skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', shirt: 'Shirt', pants: 'Trousers', shoes: 'Shoes', face: 'Face',
+    nickHint: 'Pick a fun nickname. Please do not use your real name.', kindPick: 'Explorer', boy: 'Boy', girl: 'Girl', skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', shirt: 'Shirt', pants: 'Trousers', shoes: 'Shoes', face: 'Face',
     start: "Let's go!", back: 'Back', talk: 'Talk', jump: 'Jump', wave: 'Wave', shop: 'Shop', pet: 'Pet', badges: 'Badges', dressShort: 'Dress up', gamesShort: 'Games', badgeBook: 'Badge book', ranks: 'Ranks', chat: 'Chat', quests: 'Quests', menu: 'Menu',
     startMission: 'Start mission', notNow: 'Not now', check: 'Check', hint: 'Hint from Blox', next: 'Next', tryAgain: 'Try again',
     correct: ['Brilliant!', 'Great thinking!', 'You got it!', 'Super!', 'Awesome!'], wrongFirst: 'Not quite. Here is a hint:', wrongFinal: 'Good try! The answer is',
@@ -1028,7 +1042,7 @@ BB.T = {
   ms: {
     tagline: 'Main. Belajar. Naik Tahap.', vision: 'Bina mindamu. Buka duniamu.', play: 'Main', parents: 'Ibu bapa',
     whoPlaying: 'Siapa yang bermain?', newPlayer: 'Pemain baru', createTitle: 'Cipta pengembara anda', nickname: 'Nama samaran',
-    nickHint: 'Pilih nama samaran yang seronok. Jangan guna nama sebenar.', skin: 'Kulit', hair: 'Rambut', hairColor: 'Warna rambut', shirt: 'Baju', pants: 'Seluar', shoes: 'Kasut', face: 'Wajah',
+    nickHint: 'Pilih nama samaran yang seronok. Jangan guna nama sebenar.', kindPick: 'Penjelajah', boy: 'Lelaki', girl: 'Perempuan', skin: 'Kulit', hair: 'Rambut', hairColor: 'Warna rambut', shirt: 'Baju', pants: 'Seluar', shoes: 'Kasut', face: 'Wajah',
     start: 'Jom!', back: 'Kembali', talk: 'Cakap', jump: 'Lompat', wave: 'Lambai', shop: 'Kedai', pet: 'Haiwan', badges: 'Lencana', dressShort: 'Pakaian', gamesShort: 'Permainan', badgeBook: 'Buku lencana', ranks: 'Kedudukan', chat: 'Sembang', quests: 'Misi', menu: 'Menu',
     startMission: 'Mula misi', notNow: 'Nanti dulu', check: 'Semak', hint: 'Petunjuk Blox', next: 'Seterusnya', tryAgain: 'Cuba lagi',
     correct: ['Hebat!', 'Pandai!', 'Betul!', 'Syabas!', 'Bagus!'], wrongFirst: 'Belum tepat. Ini petunjuk:', wrongFinal: 'Cubaan yang baik! Jawapannya ialah',
@@ -1629,7 +1643,7 @@ BB.growth = {
   },
   // Free basics can always be changed: the colours picked when the explorer was made.
   setBasic(p, key, i) {
-    const lists = { skin: BB.SKIN, hair: BB.HAIR_STYLES, hairColor: BB.HAIR_COLORS, shirt: BB.SHIRTS, pants: BB.PANTS, shoes: BB.SHOES, face: BB.FACES };
+    const lists = { kind: BB.KINDS, skin: BB.SKIN, hair: BB.HAIR_STYLES, hairColor: BB.HAIR_COLORS, shirt: BB.SHIRTS, pants: BB.PANTS, shoes: BB.SHOES, face: BB.FACES };
     if (!lists[key] || !(i >= 0 && i < lists[key].length)) return false;
     p.avatar[key] = i; if (key === 'hairColor') delete this.ensure(p).equipped.colours.hair; else if (p.equipped?.colours?.[key]) delete p.equipped.colours[key];
     return true;
@@ -1714,10 +1728,11 @@ BB.avatar = {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), c && c.isMaterial ? c : this.mat(c));
     m.position.set(x, y, z); if (parent) parent.add(m); return m;
   },
-  faceTexture(skin, face) {
+  faceTexture(skin, face, kind) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     g.fillStyle = skin; g.fillRect(0, 0, 64, 64);
     g.fillStyle = '#0f172a';
+    if (kind === 'girl' && face !== 'cool') { g.fillRect(11, 17, 4, 3); g.fillRect(49, 17, 4, 3); } // M53: small lashes
     if (face === 'cool') { g.fillRect(10, 20, 44, 10); g.fillRect(30, 24, 4, 3); }
     else if (face === 'wow') { g.beginPath(); g.arc(20, 26, 6, 0, 7); g.arc(44, 26, 6, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(18, 22, 3, 3); g.fillRect(42, 22, 3, 3); }
     else { g.fillRect(15, 20, 8, 10); g.fillRect(41, 20, 8, 10); g.fillStyle = '#fff'; g.fillRect(17, 21, 3, 3); g.fillRect(43, 21, 3, 3); }
@@ -1735,13 +1750,15 @@ BB.avatar = {
     P.legL = new THREE.Group(); P.legL.position.set(-0.17, 0.62, 0); g.add(P.legL);
     P.legR = new THREE.Group(); P.legR.position.set(0.17, 0.62, 0); g.add(P.legR);
     for (const L of [P.legL, P.legR]) { B(0.3, 0.5, 0.32, look.pants, 0, -0.25, 0, L); B(0.32, 0.14, 0.38, look.shoes, 0, -0.55, 0.03, L); }
-    P.body = B(0.72, 0.72, 0.42, look.shirt, 0, 0.98, 0, g);
-    B(0.74, 0.1, 0.44, look.pants, 0, 0.66, 0, g);
-    P.armL = new THREE.Group(); P.armL.position.set(-0.48, 1.28, 0); g.add(P.armL);
-    P.armR = new THREE.Group(); P.armR.position.set(0.48, 1.28, 0); g.add(P.armR);
+    const girl = look.kind === 'girl', bw = girl ? 0.64 : 0.72, ax = girl ? 0.44 : 0.48; // M53: a slightly narrower body for girls
+    P.body = B(bw, 0.72, 0.42, look.shirt, 0, 0.98, 0, g);
+    if (girl) B(0.74, 0.2, 0.46, look.shirt, 0, 0.68, 0, g); // a tunic hem in the shirt colour, like a baju kurung top
+    else B(0.74, 0.1, 0.44, look.pants, 0, 0.66, 0, g);
+    P.armL = new THREE.Group(); P.armL.position.set(-ax, 1.28, 0); g.add(P.armL);
+    P.armR = new THREE.Group(); P.armR.position.set(ax, 1.28, 0); g.add(P.armR);
     for (const A of [P.armL, P.armR]) { B(0.24, 0.42, 0.26, look.shirt, 0, -0.17, 0, A); B(0.22, 0.22, 0.24, skin, 0, -0.5, 0, A); }
     P.head = new THREE.Group(); P.head.position.set(0, 1.66, 0); g.add(P.head);
-    const sm = this.mat(skin), fm = new THREE.MeshLambertMaterial({ map: this.faceTexture(skin, look.face) });
+    const sm = this.mat(skin), fm = new THREE.MeshLambertMaterial({ map: this.faceTexture(skin, look.face, look.kind) });
     P.head.add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), [sm, sm, sm, sm, fm, sm]));
     this.hair(P.head, look.hair, look.hairColor);
     P.hat = new THREE.Group(); P.head.add(P.hat);
@@ -1808,7 +1825,7 @@ BB.avatar = {
     if (state === 'cheer') { P.armL.rotation.z = -2.7 - Math.sin(t * 14) * 0.2; P.armR.rotation.z = 2.7 + Math.sin(t * 14) * 0.2; }
   },
   colours(av) {
-    return { skin: BB.SKIN[av.skin], hair: BB.HAIR_STYLES[av.hair], hairColor: BB.HAIR_COLORS[av.hairColor], shirt: BB.SHIRTS[av.shirt], pants: BB.PANTS[av.pants], shoes: BB.SHOES[av.shoes], face: BB.FACES[av.face] };
+    return { kind: av.kind === 1 ? 'girl' : 'boy', skin: BB.SKIN[av.skin], hair: BB.HAIR_STYLES[av.hair], hairColor: BB.HAIR_COLORS[av.hairColor], shirt: BB.SHIRTS[av.shirt], pants: BB.PANTS[av.pants], shoes: BB.SHOES[av.shoes], face: BB.FACES[av.face] };
   },
   // Blox: the cube robot mascot.
   blox() {
@@ -3412,22 +3429,31 @@ BB.ui = {
       <div class="row"><button class="btn ghost" id="go-parent">${BB.t('parents')}</button>
       <button class="btn ghost" id="lang">${BB.store.data.lang === 'ms' ? 'English' : 'Bahasa Melayu'}</button></div>
       ${BB.online && !BB.online.session && !BB.online.gateOn?.() ? `<p class="fine" id="ol-hint">${BB.store.data.lang === 'ms' ? 'Main dalam talian bersama keluarga lain: ibu bapa log masuk dengan Google di ruang Ibu Bapa.' : 'Online play with other families: a parent signs in with Google in the Parents area.'}</p>` : ''}
-      <p class="fine">v${BB.VERSION} prototype · progress is saved on this device${BB.store.localOk ? '' : ' (device storage is blocked here, so progress lasts until you close the page)'}</p></div>`;
+      <p class="fine" id="save-where">v${BB.VERSION} prototype · ${this.saveWhere()}</p></div>`;
   },
   // M51: with the sign-in gate on (web app only), Play shows once a parent has signed in with Google
+  // where progress is kept, for the welcome screen footer (M55: says that a parent's Google sign-in carries it to other devices)
+  saveWhere() {
+    const ms = BB.store.data.lang === 'ms', on = !!BB.online?.session;
+    if (!BB.store.localOk) return ms ? 'storan peranti disekat di sini, jadi kemajuan kekal sehingga halaman ditutup' : 'device storage is blocked here, so progress lasts until you close the page';
+    if (on) return ms ? 'kemajuan disimpan pada peranti ini dan mengikut pemain ke peranti lain yang log masuk dengan akaun Google ibu bapa yang sama' : "progress is saved on this device and follows the player to other devices signed in with the same parent's Google account";
+    return ms ? 'tanpa log masuk, kemajuan disimpan pada peranti ini sahaja; ibu bapa boleh log masuk dengan Google untuk membawanya ke peranti lain' : 'without signing in, progress is saved on this device only; a parent can sign in with Google to carry it to other devices';
+  },
   // M52: a short privacy note for parents, shown once on each device before Play (or before sign-in)
   NOTE_KEY: 'brainblox.note.v1',
   noteSeen() { try { return localStorage.getItem(this.NOTE_KEY) === '1' || this.noteOk === true; } catch (e) { return this.noteOk === true; } },
   noteHtml() {
     const ms = BB.store.data.lang === 'ms';
-    const li = ms ? ['Kemajuan anak anda disimpan pada peranti ini. Tiada iklan. Kanak-kanak memilih nama samaran, bukan nama sebenar.',
-      'Main dalam talian adalah pilihan. Jika ibu bapa log masuk dengan Google, hanya nama samaran dengan nombor, tahun sekolah, nama haiwan, rupa, angka permainan dan simpanan permainan disimpan dalam talian, supaya kemajuan boleh diteruskan pada peranti lain.',
-      'Sembang hanya jika anda menghidupkannya. Ia ditapis dan disimpan 7 hari. Dalam dunia dikongsi, pemain lain hanya nampak nama samaran#nombor dan avatar. Kedudukan tidak disimpan.',
-      'Anda boleh mematikan main dalam talian atau memadam semuanya pada bila-bila masa di ruang Ibu Bapa.']
-      : ["Your child's progress is saved on this device. No ads. Children choose a nickname, not their real name.",
-      "Online play is optional. If a parent signs in with Google, only the player's nickname with a number, school year, pet name, look, game numbers and saved game are kept online, so progress carries on across devices.",
-      "Chat is only on if you switch it on. It is filtered and kept 7 days. In the shared world, other players see only a nickname#number and avatar. Positions are not stored.",
-      'You can switch online play off or delete everything at any time in the Parents area.'];
+    // M55: two versions. While Google sign-in is optional (now), the note says the game works fully without it. When
+    // sign-in before Play is switched on, the note says a parent signs in to start (the privacy policy is updated then too).
+    const gate = !!BB.online?.gateOn?.();
+    const kept = ms ? 'hanya nama samaran dengan nombor, tahun sekolah, nama haiwan, rupa, angka permainan dan simpanan permainan disimpan dalam talian' : "only the player's nickname with a number, school year, pet name, look, game numbers and saved game are kept online";
+    const chat = ms ? 'Sembang hanya jika anda menghidupkannya. Ia ditapis dan disimpan 7 hari. Dalam dunia dikongsi, pemain lain hanya nampak nama samaran#nombor dan avatar. Kedudukan tidak disimpan.' : 'Chat is only on if you switch it on. It is filtered and kept 7 days. In the shared world, other players see only a nickname#number and avatar. Positions are not stored.';
+    const li = gate
+      ? (ms ? ['Ibu bapa log masuk dengan Google untuk mula. Kemajuan disimpan pada peranti ini dan mengikut pemain ke mana-mana peranti yang log masuk dengan akaun Google yang sama. Tiada iklan. Kanak-kanak memilih nama samaran, bukan nama sebenar.', `Dalam talian, ${kept}.`, chat, 'Anda boleh log keluar, mematikan sembang dan dunia dikongsi, atau memadam semuanya pada bila-bila masa di ruang Ibu Bapa.']
+        : ["A parent signs in with Google to start. Progress is saved on this device and follows the player to any device signed in with the same Google account. No ads. Children choose a nickname, not their real name.", `Online, ${kept}.`, chat, 'You can sign out, switch chat and the shared world off, or delete everything at any time in the Parents area.'])
+      : (ms ? ['Tanpa log masuk, kemajuan disimpan pada peranti ini sahaja. Tiada iklan. Kanak-kanak memilih nama samaran, bukan nama sebenar.', `Apabila ibu bapa log masuk dengan Google, kemajuan mengikut pemain ke mana-mana peranti yang log masuk dengan akaun yang sama, dan main dalam talian dibuka: dunia dikongsi, sembang dan papan kedudukan. Hanya nama samaran dengan nombor, tahun sekolah, nama haiwan, rupa, angka permainan dan simpanan permainan disimpan dalam talian.`, chat, 'Anda boleh mematikan main dalam talian atau memadam semuanya pada bila-bila masa di ruang Ibu Bapa.']
+        : ['Without signing in, progress is saved on this device only. No ads. Children choose a nickname, not their real name.', "When a parent signs in with Google, progress follows the player to any device signed in with the same account, and online play opens: shared world, chat and leaderboard. Only the player's nickname with a number, school year, pet name, look, game numbers and saved game are kept online.", chat, 'You can switch online play off or delete everything at any time in the Parents area.']);
     return `<div class="pnote-card" id="pv-note" role="region" aria-label="${ms ? 'Nota privasi' : 'Privacy note'}"><h2>${ms ? 'Sebelum bermain: nota untuk ibu bapa' : 'Before you play: a note for parents'}</h2>
       <ul>${li.map((x) => `<li>${x}</li>`).join('')}</ul>
       <p><a id="pv-link" class="plink" href="${BB.PRIVACY_URL}" target="_blank" rel="noopener">${ms ? 'Baca dasar privasi penuh' : 'Read the full privacy policy'}</a></p>
@@ -3438,6 +3464,16 @@ BB.ui = {
     if (!this.noteSeen()) return this.noteHtml();
     const g = BB.online?.gate?.() || 'play', ms = BB.store.data.lang === 'ms';
     if (g === 'play') return `<button class="btn big primary" id="go-play">${BB.t('play')}</button>`;
+    if (g === 'choose') return `<div class="gate" id="play-choice"><p class="gate-note">${ms ? 'Bagaimana peranti ini bermain?' : 'How should this device play?'}</p>
+      <button class="btn big primary" id="pick-local">${ms ? 'Main pada peranti ini sahaja' : 'Play on this device only'}</button>
+      <p class="fine">${ms ? 'Kemajuan kekal pada peranti ini. Tiada log masuk.' : 'Progress stays on this device. No sign-in.'}</p>
+      <button class="btn big" id="pick-google">${ms ? 'Log masuk dengan Google' : 'Sign in with Google'}</button>
+      <p class="fine">${ms ? 'Ibu bapa log masuk. Kemajuan mengikut pemain ke peranti lain, dan main dalam talian dibuka.' : 'A parent signs in. Progress follows the player to other devices, and online play opens.'}</p>
+      <p class="fine">${ms ? 'Anda boleh menukar pilihan ini kemudian di ruang Ibu Bapa.' : 'You can change this later in the Parents area.'}</p></div>`;
+    if (g === 'google') return `<div class="gate" id="play-google"><button class="btn big primary" id="gate-signin">${ms ? 'Log masuk dengan Google' : 'Sign in with Google'}</button>
+      ${BB.online.err ? `<p class="gate-note" id="gate-err">${ms ? 'Log masuk dalam talian belum berjaya. Ia mungkin belum dibuka lagi. Anda boleh bermain pada peranti ini dahulu.' : 'Online sign-in did not work. It may not be open yet. You can play on this device for now.'}</p>` : ''}
+      <button class="btn" id="play-here">${ms ? 'Main pada peranti ini dahulu' : 'Play on this device for now'}</button>
+      <p class="fine">${ms ? 'Tukar pilihan ini di ruang Ibu Bapa.' : 'Change this choice in the Parents area.'}</p></div>`;
     if (g === 'back') return `<p class="gate-note" id="gate-wait" role="status">${ms ? 'Sedang log masuk…' : 'Signing in…'}</p>`;
     return `<div class="gate" id="signin-first"><p class="gate-note">${ms ? 'Ibu bapa log masuk dengan Google sekali untuk mula. Kanak-kanak tidak pernah mempunyai akaun.' : 'A parent signs in with Google once to start. Children never get an account.'}</p>
       <button class="btn big primary" id="gate-signin">${ms ? 'Log masuk dengan Google' : 'Sign in with Google'}</button>
@@ -3448,7 +3484,11 @@ BB.ui = {
     const pv = BB.$('#pv-ok', d), pg = BB.$('#pv-go', d);
     if (pv && pg) { pv.onchange = () => { pg.disabled = !pv.checked; }; pg.onclick = () => { if (!pv.checked) return; BB.sound.play('click'); this.noteOk = true; try { localStorage.setItem(this.NOTE_KEY, '1'); } catch (e) { /* lasts this visit */ } this.show('welcome'); }; }
     const gs = BB.$('#gate-signin', d); if (gs) gs.onclick = () => { BB.sound.play('click'); const r = BB.online.signIn(); if (!r.ok) this.toast(r.reason === 'storage' ? 'This browser blocks storage, so sign-in cannot start.' : 'Sign-in works at brainblox.github.io in Chrome.', 4000); };
-    const gp = BB.$('#go-play', d); if (gp) gp.onclick = () => { BB.sound.play('click'); this.show(Object.keys(BB.store.data.profiles).length ? 'profiles' : 'create'); };
+    const play = () => { BB.sound.play('click'); this.show(Object.keys(BB.store.data.profiles).length ? 'profiles' : 'create'); };
+    const gp = BB.$('#go-play', d); if (gp) gp.onclick = play;
+    const pl = BB.$('#pick-local', d); if (pl) pl.onclick = () => { BB.online.setMode('local'); BB.sound.play('click'); this.show('welcome'); };
+    const pgo = BB.$('#pick-google', d); if (pgo) pgo.onclick = () => { BB.sound.play('click'); const r = BB.online.goOnline(); if (!r.ok) this.show('welcome'); };
+    const ph = BB.$('#play-here', d); if (ph) ph.onclick = play;
     BB.$('#go-parent', d).onclick = () => BB.parent.gate();
     BB.$('#lang', d).onclick = () => { BB.store.data.lang = BB.store.data.lang === 'ms' ? 'en' : 'ms'; BB.store.save(); this.show('welcome'); };
   },
@@ -3475,6 +3515,7 @@ BB.ui = {
     return `<div class="panel create"><h2>${BB.t('createTitle')}</h2><div class="create-grid">
       <div class="pv"><canvas id="pv"></canvas></div>
       <div class="opts"><div class="opt"><label for="nick">${BB.t('nickname')}</label><input id="nick" maxlength="12" autocomplete="off" placeholder="e.g. StarFox" value="${BB.esc(this.nick || '')}"><small>${BB.t('nickHint')}</small></div>
+      <div class="opt"><label>${BB.t('kindPick')}</label><div class="sw kind">${BB.KINDS.map((k, i) => `<button class="s ${(this.draft.kind || 0) === i ? 'on' : ''}" data-kind="${i}" aria-pressed="${(this.draft.kind || 0) === i}">${BB.t(k)}</button>`).join('')}</div></div>
       ${opt('skin', BB.SKIN, BB.t('skin'), 1)}${opt('hair', BB.HAIR_STYLES, BB.t('hair'))}${opt('hairColor', BB.HAIR_COLORS, BB.t('hairColor'), 1)}
       ${opt('shirt', BB.SHIRTS, BB.t('shirt'), 1)}${opt('pants', BB.PANTS, BB.t('pants'), 1)}${opt('shoes', BB.SHOES, BB.t('shoes'), 1)}${opt('face', BB.FACES, BB.t('face'))}
       <div class="opt"><label>${BB.store.data.lang === 'ms' ? 'Tahun persekolahan' : 'School year'}</label><div class="sw yr">${[0, 1, 2, 3, 4, 5, 6].map((y) => `<button class="s ${this.year === y ? 'on' : ''}" data-year="${y}" aria-label="${y ? 'Year ' + y : (BB.store.data.lang === 'ms' ? 'Prasekolah, umur 4 hingga 5' : 'Pre-school, ages 4 to 5')}">${y || (BB.store.data.lang === 'ms' ? 'Pra' : 'Pre')}</button>`).join('')}</div><small>${BB.store.data.lang === 'ms' ? 'Untuk memilih soalan yang sesuai. Ibu bapa boleh menukarnya kemudian.' : 'So the questions fit. A parent can change this later.'}</small></div></div></div>
@@ -3486,6 +3527,8 @@ BB.ui = {
     upd();
     BB.$$('.s', d).forEach((b) => (b.onclick = () => { this.draft[b.dataset.k] = +b.dataset.i; BB.$$(`.s[data-k="${b.dataset.k}"]`, d).forEach((x) => x.classList.toggle('on', x === b)); upd(); }));
     BB.$('#nick', d).oninput = (e) => { this.nick = e.target.value; };
+    // M53: picking Boy or Girl sets a matching starting look; everything can still be changed after
+    BB.$$('[data-kind]', d).forEach((b) => (b.onclick = () => { const k = +b.dataset.kind; if ((this.draft.kind || 0) === k) return; this.nick = BB.$('#nick', d).value; Object.assign(this.draft, { kind: k }, BB.KIND_START[k]); BB.preview.stop(); this.show('create'); }));
     BB.$$('[data-year]', d).forEach((b) => (b.onclick = () => { this.year = +b.dataset.year; BB.$$('[data-year]', d).forEach((x) => x.classList.toggle('on', x === b)); }));
     BB.$('#back', d).onclick = () => { BB.preview.stop(); this.show(Object.keys(BB.store.data.profiles).length ? 'profiles' : 'welcome'); };
     BB.$('#create-go', d).onclick = () => {
@@ -3780,13 +3823,27 @@ BB.ui = {
     const cvz = BB.$('#world');
     cvz.addEventListener('wheel', (e) => { if (this.screen !== 'game' || this.modalOpen) return; e.preventDefault(); W.zoomBy(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode === 1 ? 16 : 1))) * 0.0015)); }, { passive: false });
     // joystick
-    const js = BB.$('#joy'), knob = BB.$('#joy i');
+    // M54: a bigger joystick that appears where the thumb first touches the left part of the screen and follows it
+    const js = BB.$('#joy'), knob = BB.$('#joy i'), zone = BB.$('#joyzone') || js;
     let jid = null, jc = null;
-    js.addEventListener('pointerdown', (e) => { jid = e.pointerId; const r = js.getBoundingClientRect(); jc = { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }; try { js.setPointerCapture(jid); } catch (_) {} move(e); e.preventDefault(); });
-    const move = (e) => { if (e.pointerId !== jid || !jc) return; let dx = (e.clientX - jc.x) / jc.r, dy = (e.clientY - jc.y) / jc.r; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } inp.x = dx; inp.z = dy; knob.style.transform = `translate(${dx * 40}px,${dy * 40}px)`; };
-    js.addEventListener('pointermove', move);
-    const end = (e) => { if (e.pointerId !== jid) return; jid = null; inp.x = 0; inp.z = 0; knob.style.transform = ''; };
-    js.addEventListener('pointerup', end); js.addEventListener('pointercancel', end);
+    const place = () => { js.style.left = (jc.x - jc.r) + 'px'; js.style.top = (jc.y - jc.r) + 'px'; js.style.bottom = 'auto'; };
+    zone.addEventListener('pointerdown', (e) => {
+      if (jid !== null || this.screen !== 'game') return;
+      jid = e.pointerId; const R = js.offsetWidth / 2 || 66, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+      jc = { x: cl(e.clientX, R + 4, innerWidth - R - 4), y: cl(e.clientY, R + 4, innerHeight - R - 4), r: R };
+      js.style.transition = 'opacity .1s'; place(); js.classList.add('on'); this.joyAt = { x: jc.x, y: jc.y };
+      try { zone.setPointerCapture(jid); } catch (_) {} move(e); e.preventDefault();
+    });
+    const move = (e) => {
+      if (e.pointerId !== jid || !jc) return;
+      let dx = e.clientX - jc.x, dy = e.clientY - jc.y; const l = Math.hypot(dx, dy);
+      if (l > jc.r * 1.15) { const k = (l - jc.r * 1.15) / l; jc.x += dx * k; jc.y += dy * k; dx -= dx * k; dy -= dy * k; place(); } // the stick follows a thumb that slides past its edge
+      let nx = dx / jc.r, ny = dy / jc.r; const n = Math.hypot(nx, ny); if (n > 1) { nx /= n; ny /= n; }
+      inp.x = nx; inp.z = ny; const travel = jc.r * 0.55; knob.style.transform = `translate(${nx * travel}px,${ny * travel}px)`;
+    };
+    zone.addEventListener('pointermove', move);
+    const end = (e) => { if (e.pointerId !== jid) return; jid = null; jc = null; inp.x = 0; inp.z = 0; knob.style.transform = ''; js.classList.remove('on'); js.style.transition = ''; js.style.left = js.style.top = js.style.bottom = ''; };
+    zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end); zone.addEventListener('lostpointercapture', end);
     // camera drag on the world canvas
     // one finger (or the mouse) drags to turn the camera; two fingers on the world pinch to zoom. The joystick and
     // buttons are separate, so a thumb on the joystick and one finger on the world still turns, never zooms.
@@ -3987,13 +4044,13 @@ Object.assign(BB.ui, {
     if (D.tab === 'hats') body = BB.SHOP.filter((s) => s.slot === 'hat').map((h) => row(h, { cap: '🧢', headphones: '🎧', wizard: '🎓', crown: '⭐', beanie: '🧶', party: '🎉', sunhat: '👒', bucket: '🧢', flowers: '🌸' }[h.id] || '🎩', h.color, p.equipped.hat === h.id, D.tryHat === h.id)).join('');
     if (D.tab === 'colours') body = `<p class="small">${ms ? 'Beli warna sekali, kemudian pakai pada baju, seluar, kasut atau rambut dalam Rupa saya.' : 'Buy a colour once, then use it on your shirt, trousers, shoes or hair in My look.'}</p>` + G.COLOURS.map((c) => row(c, '🎨', c.hex, false, D.tryColour === c.id)).join('');
     if (D.tab === 'look') {
-      const parts = { skin: BB.SKIN, hair: BB.HAIR_STYLES, hairColor: BB.HAIR_COLORS, shirt: BB.SHIRTS, pants: BB.PANTS, shoes: BB.SHOES, face: BB.FACES };
-      const label = { skin: 'skin', hair: 'hair', hairColor: 'hairColor', shirt: 'shirt', pants: 'pants', shoes: 'shoes', face: 'face' };
+      const parts = { kind: BB.KINDS, skin: BB.SKIN, hair: BB.HAIR_STYLES, hairColor: BB.HAIR_COLORS, shirt: BB.SHIRTS, pants: BB.PANTS, shoes: BB.SHOES, face: BB.FACES };
+      const label = { kind: 'kindPick', skin: 'skin', hair: 'hair', hairColor: 'hairColor', shirt: 'shirt', pants: 'pants', shoes: 'shoes', face: 'face' };
       const mine = G.COLOURS.filter((c) => p.owned.includes(c.id));
       const paintable = { hairColor: 'hair', shirt: 'shirt', pants: 'pants', shoes: 'shoes' };
       body = Object.keys(parts).map((k) => {
-        const sw = !['hair', 'face'].includes(k), part = paintable[k], cur = part && p.equipped.colours[part];
-        const free = parts[k].map((v, i) => `<button class="s ${!cur && p.avatar[k] === i ? 'on' : ''}" data-basic="${k}" data-i="${i}" ${sw ? `style="background:${v}"` : ''} aria-label="${BB.t(label[k])} ${i + 1}">${sw ? '' : BB.esc(v)}</button>`).join('');
+        const sw = !['hair', 'face', 'kind'].includes(k), part = paintable[k], cur = part && p.equipped.colours[part];
+        const free = parts[k].map((v, i) => `<button class="s ${!cur && (p.avatar[k] || 0) === i ? 'on' : ''}" data-basic="${k}" data-i="${i}" ${sw ? `style="background:${v}"` : ''} aria-label="${BB.t(label[k])} ${k === 'kind' ? BB.t(v) : i + 1}">${sw ? '' : BB.esc(k === 'kind' ? BB.t(v) : v)}</button>`).join('');
         const paid = part ? mine.map((c) => `<button class="s paid ${cur === c.id ? 'on' : ''}" data-paint="${part}" data-c="${c.id}" style="background:${c.hex}" aria-label="${BB.t(label[k])} ${BB.esc(BB.L(c.name))}"></button>`).join('') : '';
         return `<div class="opt"><label>${BB.t(label[k])}</label><div class="sw">${free}${paid}</div></div>`;
       }).join('') + (p.equipped.outfit ? `<p class="small">${ms ? 'Pakaian anda menutup warna baju, seluar dan kasut. Tanggalkan pakaian dalam tab Pakaian untuk melihatnya.' : 'Your outfit covers the shirt, trousers and shoe colours. Take it off in Outfits to see them.'}</p>` : '');
@@ -4678,10 +4735,24 @@ BB.online = {
   // ---- where sign-in may run
   hostOk() { try { return (typeof location !== 'undefined' && location.origin === this.CFG.site) || (typeof window !== 'undefined' && window.BB_ONLINE_TEST === true); } catch (e) { return false; } },
   ready() { return this.status === 'on' && !!this.session; },
+  // M56: how this device plays, picked by a parent after the privacy note: 'local' (this device only) or 'google'
+  MKEY: 'brainblox.mode.v1', AKEY: 'brainblox.autolink',
+  // M57: switch this device to Google sign-in; after sign-in its players (and their progress so far) go online by themselves
+  goOnline() { this.setMode('google'); try { localStorage.setItem(this.AKEY, '1'); } catch (e) { /* the parent can still use Copy online */ } return this.signIn(); },
+  async afterSwitch() { let want = false; try { want = localStorage.getItem(this.AKEY) === '1'; localStorage.removeItem(this.AKEY); } catch (e) { /* none */ } if (!want || !this.ready()) return null; const out = await this.linkAll(); return out; },
+  mode() { try { const m = localStorage.getItem(this.MKEY); return m === 'local' || m === 'google' ? m : null; } catch (e) { return this.modeMem || null; } },
+  setMode(m) { this.modeMem = m; try { localStorage.setItem(this.MKEY, m); } catch (e) { /* lasts this visit */ } },
   gateOn() { try { return (this.GATE || (typeof window !== 'undefined' && window.BB_SIGNIN_FIRST === true)) && this.hostOk(); } catch (e) { return false; } },
   kept() { if (this.session) return true; try { return !!JSON.parse(localStorage.getItem(this.SKEY) || 'null')?.access_token; } catch (e) { return false; } },
   // 'play' when Play may show; 'back' while a sign-in is finishing; 'signin' when a parent must sign in first
-  gate() { if (!this.gateOn() || this.kept()) return 'play'; try { if (/[?&](code|error)=/.test(location.search)) return 'back'; } catch (e) { /* no address */ } return 'signin'; },
+  // 'play', 'back' (a sign-in is finishing), 'signin' (sign-in before Play is on), 'choose' (no choice made yet on this
+  // device) or 'google' (this device plays with Google sign-in but is not signed in yet)
+  gate() {
+    if (!this.hostOk() || this.kept()) return 'play';
+    try { if (/[?&](code|error)=/.test(location.search)) return 'back'; } catch (e) { /* no address */ }
+    if (this.gateOn()) return 'signin';
+    const m = this.mode(); return m === 'local' ? 'play' : m === 'google' ? 'google' : 'choose';
+  },
   linked(p) { return this.ready() && !!(p && p.cloud && p.cloud.id); },
   // ---- PKCE (RFC 7636): a random verifier stays on this device; only its SHA-256 goes to Google's page
   b64url(bytes) { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
@@ -4749,7 +4820,9 @@ BB.online = {
     } catch (e) { this.err = 'Sign-in did not finish. Please try again. (' + String(e.message || e).slice(0, 80) + ')'; }
     if (!this.session) { this.status = 'off'; if (BB.ui?.screen === 'welcome' && this.gateOn()) BB.ui.show('welcome'); return; }
     try { await this.fresh(); await this.loadKids(); this.status = 'on'; this.start(); this.syncAll(); } catch (e) { if (this.session) { this.status = 'error'; this.err = 'Online play could not connect just now. The game works offline.'; } return; }
-    if (BB.ui?.screen === 'welcome' && this.gateOn()) BB.ui.show('welcome');
+    if (justIn) { try { const got = await this.bringAll(); if (got.length) BB.ui?.toast?.(BB.store.data.lang === 'ms' ? `${got.length} pemain dibawa ke peranti ini.` : `${got.length} player${got.length === 1 ? '' : 's'} brought to this device.`, 4200); } catch (e) { /* the parent can still use Bring to this device */ } }
+    if (BB.ui?.screen === 'welcome' || BB.ui?.screen === 'profiles') BB.ui.show(BB.ui.screen);
+    if (justIn) { this.setMode('google'); try { const sw = await this.afterSwitch(); if (sw && sw.length) { const ok = sw.filter((x) => x.ok).length; if (ok) BB.ui?.toast?.(BB.store.data.lang === 'ms' ? `${ok} pemain kini dalam talian, dengan kemajuan mereka.` : `${ok} player${ok === 1 ? ' is' : 's are'} now online, with ${ok === 1 ? 'its' : 'their'} progress.`, 4200); } } catch (e) { /* Copy online still works */ } }
     if (justIn) BB.events.emit('onlinein', this.unlinked());
     BB.ui?.hud?.();
   },
@@ -4788,6 +4861,8 @@ BB.online = {
     BB.store.data.profiles[p.id] = p; this.markOne(p); BB.store.save();
     return { ok: true, p };
   },
+  // M55: right after a parent signs in on a device, the family's online players that are not here yet come here by themselves
+  async bringAll() { const out = []; for (const k of this.notHere()) { const r = await this.pull(k); if (r.ok) out.push(r.p); } return out; },
   stats(p) { const s = BB.social.stats(p); return { xp: s.genius, missions_completed: s.missions, stars: p.stars || 0, badges: (p.badges || []).length, best_streak: p.best || 0 }; },
   async upsert(table, id, body) {
     const got = await this.api(`/rest/v1/${table}?child_id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', prefer: 'return=representation', body });
@@ -5081,7 +5156,7 @@ BB.net = {
     if ((this._s = (this._s || 0) + dt) > 1) { this._s = 0; this.sync(); if (this.joined) this.tidy(); }
     if (!this.joined) return;
     const W = BB.world, P = W.player, now = performance.now();
-    if (P) {
+    if (P && BB.profile()) { // 0.29.0: nothing is sent in the moment between leaving a player and the shared world closing
       const q = P.model.position, moving = P.state !== 'idle', pos = [+q.x.toFixed(2), +q.z.toFixed(2)];
       const moved = !this.lastPos || Math.hypot(pos[0] - this.lastPos[0], pos[1] - this.lastPos[1]) > 0.05 || this.lastState !== P.state;
       if ((moved && now - this.lastSend >= this.SEND_MS) || now - this.lastSend >= this.IDLE_MS) {
@@ -5330,11 +5405,13 @@ BB.parent = {
     const head = '<section class="pcard" id="ponline"><h2>Online play</h2>';
     const err = O.err ? `<p class="pnote" id="ol-err">${BB.esc(O.err)}</p>` : '';
     if (!O.hostOk()) return `${head}<p id="ol-state">Not signed in.</p><p class="small">Online play (the leaderboard with other families, who is online, and chat) needs a parent to sign in with Google. Sign-in works in Chrome, or the installed web app, at <b>brainblox.github.io</b>. It does not work inside the Claude app. The game works fully without it.</p>${this.privacyLink('ol-privacy')}</section>`;
-    if (!O.ready()) return `${head}${err}<p id="ol-state">${O.status === 'error' ? 'Signed in, but the online service could not be reached just now.' : 'Not signed in.'}</p><p class="small">Sign in with your own Google account. Children never sign in and never get an account. While BrainBlox is being tested, only Google accounts the founder has invited can sign in. The game saves first, then opens Google's page and comes back here.</p><div class="row wrap"><button class="btn primary" id="ol-signin">Sign in with Google</button>${O.session ? '<button class="btn ghost" id="ol-out">Sign out</button>' : ''}</div><p class="small">By signing in and copying a player online, you agree to the privacy policy.</p>${this.privacyLink('ol-privacy')}</section>`;
+    const modeRow = `<fieldset class="ck" id="ol-mode"><legend>How this device plays</legend><label><input type="radio" name="olm" value="local" ${O.mode() === 'local' && !O.session ? 'checked' : ''}> On this device only (no sign-in)</label> <label><input type="radio" name="olm" value="google" ${O.mode() === 'google' || O.session ? 'checked' : ''}> With Google sign-in (progress on every device, online play)</label></fieldset>`;
+    if (!O.ready()) return `${head}${err}${modeRow}<p id="ol-state">${O.status === 'error' ? 'Signed in, but the online service could not be reached just now.' : 'Not signed in.'}</p><p class="small">Sign in with your own Google account. Children never sign in and never get an account. While BrainBlox is being tested, only Google accounts the founder has invited can sign in. The game saves first, then opens Google's page and comes back here.</p><div class="row wrap"><button class="btn primary" id="ol-signin">Sign in with Google</button>${O.session ? '<button class="btn ghost" id="ol-out">Sign out</button>' : ''}</div><p class="small">By signing in and copying a player online, you agree to the privacy policy.</p>${this.privacyLink('ol-privacy')}</section>`;
     const kid = p.cloud && (O.kids || []).find((k) => k.id === p.cloud.id);
     const rows = O.local().map((x) => { const k = x.cloud && (O.kids || []).find((y) => y.id === x.cloud.id); return `<li>${BB.esc(x.nickname)}: ${k ? `online as <b>${BB.esc(k.nickname)}#${k.tag}</b>` : `on this device only <button class="btn sm" data-ollink="${BB.esc(x.id)}">Copy online</button>`}</li>`; }).join('');
     const away = O.notHere().map((k) => `<li>${BB.esc(k.nickname)}#${k.tag} <button class="btn sm" data-olpull="${BB.esc(k.id)}">Bring to this device</button></li>`).join('');
-    return `${head}${err}<p id="ol-state">Signed in${O.session.email ? ' as <b>' + BB.esc(O.session.email) + '</b>' : ''}.</p>
+    const ask = `<div class="pnote" id="ol-local-ask" hidden><p>Play on this device only from now on? The progress on this device stays. Should the online copy stay too, so you can switch back later?</p><div class="row wrap"><button class="btn primary" id="ol-keep">Keep the online copy</button><button class="btn danger" id="ol-wipe">Also delete the online copy</button><button class="btn ghost" id="ol-nolocal">Cancel</button></div></div>`;
+    return `${head}${err}${modeRow}${ask}<p id="ol-state">Signed in${O.session.email ? ' as <b>' + BB.esc(O.session.email) + '</b>' : ''}.</p>
       <ul id="ol-kids">${rows}</ul>${this.backupHtml()}${away ? `<h3>Online, not on this device</h3><ul id="ol-away">${away}</ul>` : ''}
       ${kid ? `<label class="ck"><input type="checkbox" id="ol-show" ${kid.show_on_leaderboard !== false ? 'checked' : ''}> Show ${BB.esc(p.nickname)} on the leaderboard for other families</label>
       <label class="ck"><input type="checkbox" id="ol-world" ${p.settings?.world !== false ? 'checked' : ''}> Play ${BB.esc(p.nickname)} in the shared world: other online players see ${BB.esc(p.nickname)}'s nickname#number and avatar walking in the game, and ${BB.esc(p.nickname)} sees theirs. Only a place in the game is shared, never a real place.</label>` : ''}
@@ -5356,6 +5433,21 @@ BB.parent = {
     on0('#ol-undo', async () => { msg('Bringing it back…'); try { await O.undoSync(); this.render(); BB.$('#ol-msg') && (BB.$('#ol-msg').textContent = 'Done. That copy is back and saved online.'); } catch (e) { msg('Could not do that just now.'); } });
     function on0(id, f) { const b = BB.$(id); if (b) b.onclick = f; }
     const on = (id, f) => { const b = BB.$(id); if (b) b.onclick = f; };
+    const LOCAL_MSG = 'This device now plays on its own. You are signed out here; nothing online was deleted.';
+    // M57: switch either way at any time, keeping all progress
+    BB.$$('[name="olm"]').forEach((r) => (r.onchange = async () => {
+      if (!r.checked) return;
+      if (r.value === 'google') { if (O.session) { O.setMode('google'); msg('Already signed in. Progress follows the players.'); return; } msg('Opening Google sign-in… The players on this device go online with their progress when you come back.'); const g = O.goOnline(); if (!g.ok) msg(g.reason === 'host' ? 'Sign-in works at brainblox.github.io in Chrome.' : 'This browser blocks storage, so sign-in cannot start.'); return; }
+      if (!O.session) { O.setMode('local'); msg('Saved. This device plays on its own.'); return; }
+      const box = BB.$('#ol-local-ask'); if (box) box.hidden = false; msg('');
+    }));
+    on('#ol-keep', async () => { O.setMode('local'); await O.signOut(); this.render(); msg(LOCAL_MSG); });
+    on('#ol-nolocal', () => this.render());
+    on('#ol-wipe', async () => {
+      const b = BB.$('#ol-wipe');
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete the online copy'; return; }
+      b.disabled = true; O.setMode('local'); try { await O.deleteAll(); this.render(); msg('This device now plays on its own. The online copy was deleted; the games on this device stay.'); } catch (e) { b.disabled = false; msg('Could not delete just now: ' + String(e.message || e).slice(0, 80)); }
+    });
     on('#ol-signin', () => { const r = O.signIn(); if (!r.ok) msg(r.reason === 'host' ? 'Sign-in works at brainblox.github.io in Chrome.' : 'This browser blocks storage, so sign-in cannot start.'); });
     on('#ol-out', async () => { await O.signOut(); this.render(); });
     on('#ol-sync', async () => { msg('Saving…'); try { let n = 0; for (const x of O.local()) if (await O.push(x, true)) n++; msg(n ? `Saved ${n} player${n === 1 ? '' : 's'} online.` : 'No player is online yet. Copy one online first.'); } catch (e) { msg('Could not save online just now: ' + String(e.message || e).slice(0, 80)); } });
